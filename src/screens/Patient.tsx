@@ -11,13 +11,13 @@ import { Enter } from '../ui/Enter'
 import { dayFil } from '../ui/format'
 import { Icon } from '../ui/Icon'
 import { lens } from '../ui/lens'
-import { moveSmoothly, type Move } from '../ui/motion'
+import { goTo, type Side } from '../ui/motion'
 import { Strip } from '../ui/Strip'
 
 const PART: Record<MedId, BodyPart | null> = { diabetes: 'kidneys', bp: 'heart', cholesterol: 'vessels', vitamins: null }
 const MAX_TABLETS = 90
 
-type Go = (p: Partial<Draft>, move?: Move) => void
+type Go = (p: Partial<Draft>, side?: Side) => void
 
 interface Props {
   token: string
@@ -30,7 +30,7 @@ export function Patient({ token, state, events, send }: Props) {
   const [draft, setDraft] = useState<Draft>(() => loadDraft(token, state.resetId) ?? newDraft(state.resetId, state.reported ? 'status' : 'meds'))
   const [sending, setSending] = useState<'idle' | 'busy' | 'failed'>(draft.outbox ? 'failed' : 'idle')
   const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }))
-  const go: Go = (p, move = 'forward') => void moveSmoothly(() => patch(p), move)
+  const go: Go = (p, side = 'forward') => goTo(() => patch(p), side)
   const top = useRef<HTMLDivElement>(null)
   const first = useRef(true)
   const finished = useRef<string | null>(null)
@@ -42,7 +42,7 @@ export function Patient({ token, state, events, send }: Props) {
   function finish(id: string) {
     if (finished.current === id) return
     finished.current = id
-    void moveSmoothly(() => {
+    goTo(() => {
       setSending('idle')
       setDraft((d) => newDraft(d.resetId, 'status'))
     }, 'forward')

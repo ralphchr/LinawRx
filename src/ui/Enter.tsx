@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react'
 
-/** Lets its children rise in, unless a connected movement is already bringing them. */
+/** Brings its children in, from the side goTo asked for. Stays out of the way of moveSmoothly. */
 export function Enter({ className, children }: { className: string; children: ReactNode }) {
-  const [rise] = useState(() => !document.documentElement.dataset.move)
-  return <div className={rise ? `${className} enter` : className}>{children}</div>
+  const [how] = useState(() => {
+    const { moving, side = '' } = document.documentElement.dataset
+    return moving === undefined ? `enter ${side}` : ''
+  })
+  return <div className={`${className} ${how}`}>{children}</div>
 }
