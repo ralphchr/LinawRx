@@ -9,6 +9,7 @@ import { formatPeso, parsePeso } from '../lib/money'
 import { RX_DAYS, type CaseState, type Centavos, type EventBody, type MedId, type PrescribedMed, type RoomEvent } from '../types'
 import { dayFil } from '../ui/format'
 import { Icon } from '../ui/Icon'
+import { lens } from '../ui/lens'
 import { Strip } from '../ui/Strip'
 
 const PART: Record<MedId, BodyPart | null> = { diabetes: 'kidneys', bp: 'heart', cholesterol: 'vessels', vitamins: null }
@@ -108,10 +109,13 @@ const Title = ({ children, lead }: { children: ReactNode; lead?: string }) => (
 
 function Dock({ back, children }: { back?: () => void; children: ReactNode }) {
   return (
-    <div className="dock bar">
-      {back && <button type="button" className="btn icon" style={{ width: 56 }} onClick={back} aria-label={T.back}><Icon name="back" /></button>}
-      {children}
-    </div>
+    <>
+      <div className="ribs edge foot" />
+      <div className="dock bar" ref={lens}>
+        {back && <button type="button" className="btn icon" style={{ width: 56 }} onClick={back} aria-label={T.back}><Icon name="back" /></button>}
+        {children}
+      </div>
+    </>
   )
 }
 

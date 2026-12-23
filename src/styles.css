@@ -6,14 +6,15 @@
   --blue-deep: #143fae;
   --blue-soft: #dce8fc;
   --page: #e8f0fb;
-  --glass: rgb(255 255 255 / 0.72);
+  --glass: linear-gradient(160deg, rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.62) 55%, rgb(255 255 255 / 0.76));
   --solid: #fbfdff;
   --hair: rgb(13 28 61 / 0.1);
   --alert: #b3261e;
   --good: #146c43;
   --r-card: 20px;
   --r-in: 12px;
-  --shadow: 0 1px 2px rgb(13 28 61 / 0.04), 0 12px 32px rgb(13 28 61 / 0.07);
+  --shadow: 0 1px 2px rgb(13 28 61 / 0.05), 0 12px 32px rgb(13 28 61 / 0.08);
+  --float: 0 2px 4px rgb(13 28 61 / 0.06), 0 16px 40px rgb(13 28 61 / 0.16);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
   font-family: 'Geist Variable', system-ui, sans-serif;
@@ -47,15 +48,18 @@ a { color: var(--blue); }
   z-index: -1;
   background:
     repeating-linear-gradient(90deg, rgb(255 255 255 / 0.5) 0 1px, rgb(255 255 255 / 0) 1px 9px, rgb(74 126 224 / 0.07) 17px, rgb(74 126 224 / 0) 18px),
-    linear-gradient(100deg, #d3e3fb 0%, #eef5fe 26%, #c9dcfa 52%, #f3f8ff 74%, #d8e6fc 100%);
+    linear-gradient(100deg, #c6dafb 0%, #edf4fe 24%, #c2d8fb 50%, #f3f8ff 74%, #cfe0fc 100%);
 }
+/* The same backdrop again, faded, so content slips away under the floating bars. */
+.edge { z-index: 5; inset: 0 0 auto; height: 60px; pointer-events: none; background-size: 100% 100dvh; mask: linear-gradient(#000 16%, transparent); }
+.edge.foot { inset: auto 0 0; height: 80px; background-position: bottom; mask: linear-gradient(transparent, #000 84%); }
 
 /* Glass surfaces */
 .card {
   position: relative;
   border-radius: var(--r-card);
   background: var(--glass);
-  box-shadow: var(--shadow);
+  box-shadow: inset 0 -12px 16px -14px rgb(26 79 214 / 0.14), var(--shadow);
   padding: 20px;
 }
 .card::before, .bar::before {
@@ -64,21 +68,24 @@ a { color: var(--blue); }
   inset: 0;
   padding: 1px;
   border-radius: inherit;
-  background: linear-gradient(135deg, #fff, rgb(255 255 255 / 0.3) 35%, rgb(108 150 232 / 0.4) 65%, #fff);
+  background: linear-gradient(135deg, #fff 8%, rgb(255 255 255 / 0.3) 35%, rgb(108 150 232 / 0.5) 65%, #fff 94%);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
 }
+.bar::before { padding: 1.5px; }
 .bar {
+  --frost: 6px;
   position: relative;
-  background: rgb(246 250 255 / 0.72);
-  backdrop-filter: blur(18px) saturate(1.5);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  box-shadow: var(--shadow);
+  background: linear-gradient(rgb(255 255 255 / 0.7), rgb(240 246 255 / 0.6));
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  backdrop-filter: blur(var(--frost)) var(--lens, blur(8px)) saturate(1.7);
+  box-shadow: inset 0 10px 10px -10px #fff, inset 0 -10px 14px -10px rgb(26 79 214 / 0.24), var(--float);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root { --glass: #fff; --hair: rgb(13 28 61 / 0.4); }
   .bar { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .ribs { background: var(--page); }
+  .edge { display: none; }
 }
 
 /* The one saturated surface on a screen */
@@ -90,7 +97,7 @@ a { color: var(--blue); }
   padding: 24px 20px;
   color: #fff;
   background: linear-gradient(165deg, #2a62e4, var(--blue) 45%, var(--blue-deep));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 16px 40px rgb(13 28 61 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 -20px 28px -20px rgb(6 24 84 / 0.5), var(--float);
 }
 .hero::after {
   content: '';
@@ -135,7 +142,7 @@ a { color: var(--blue); }
 .sample { padding: 0 16px 24px; text-align: center; font-size: 14px; color: var(--ink-2); }
 .phone + .sample { padding-bottom: 136px; margin-top: -120px; }
 .sample .switch { margin: 12px auto 0; }
-.live { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.live { display: inline-flex; align-items: center; gap: 8px; }
 .live i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink-3); }
 .live.on i { border-color: var(--good); background: var(--good); }
 
@@ -164,7 +171,7 @@ a { color: var(--blue); }
 .btn.quiet:hover { background: rgb(26 79 214 / 0.08); }
 .btn.icon { width: 44px; padding: 0; }
 .btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-deep); }
-.phone .btn { min-height: 56px; font-size: 18px; border-radius: 14px; }
+.phone .btn { min-height: 56px; font-size: 18px; border-radius: 16px; }
 .phone .btn.small { min-height: 48px; font-size: 16px; }
 .full { width: 100%; }
 
@@ -176,9 +183,12 @@ a { color: var(--blue); }
   translate: -50%;
   width: min(480px, 100% - 24px);
   padding: 8px;
-  border-radius: 22px;
+  border-radius: 24px;
   display: flex;
   gap: 8px;
+  /* Its buttons are solid, so the glass between them can stay clear. */
+  --frost: 2px;
+  background: linear-gradient(rgb(255 255 255 / 0.42), rgb(226 237 255 / 0.3));
 }
 .dock .btn.main { flex: 1; }
 
