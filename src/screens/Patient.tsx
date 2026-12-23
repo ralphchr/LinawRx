@@ -1,0 +1,363 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { BodyView } from '../body/BodyView'
+import type { BodyPart } from '../body/scene'
+import { ACTION, HELPS, MARK, MED, T } from '../copy'
+import { suggest, type SuggestionLine } from '../lib/budget'
+import { coveredThrough, todayManila, totalTablets } from '../lib/coverage'
+import { loadDraft, newDraft, saveDraft, type Draft, type Report, type Step } from '../lib/draft'
+import { formatPeso, parsePeso } from '../lib/money'
+import { RX_DAYS, type CaseState, type Centavos, type EventBody, type MedId, type PrescribedMed, type RoomEvent } from '../types'
+import { dayFil } from '../ui/format'
+import { Icon } from '../ui/Icon'
+import { Strip } from '../ui/Strip'
+
+const PART: Record<MedId, BodyPart | null> = { diabetes: 'kidneys', bp: 'heart', cholesterol: 'vessels', vitamins: null }
+const MAX_TABLETS = 90
+
+interface Props {
+  token: string
+  state: CaseState
+  events: RoomEvent[]
+  send: (body: EventBody, id?: string) => Promise<void>
+}
+
+export function Patient({ token, state, events, send }: Props) {
+  const [draft, setDraft] = useState<Draft>(() => loadDraft(token, state.resetId) ?? newDraft(state.resetId, state.reported ? 'status' : 'meds'))
+  const [sending, setSending] = useState<'idle' | 'busy' | 'failed'>(draft.outbox ? 'failed' : 'idle')
+  const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }))
+  const top = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
+
+  useEffect(() => saveDraft(token, draft), [token, draft])
+
+  // A send can succeed even when its reply is lost. If the report is in the room, it arrived.
+  const arrived = draft.outbox !== null && events.some((e) => e.id === draft.outbox!.id)
+  useEffect(() => {
+    if (!arrived) return
+    setSending('idle')
+    setDraft((d) => newDraft(d.resetId, 'status'))
+  }, [arrived])
+
+  useEffect(() => {
+    if (first.current) first.current = false
+    else {
+      scrollTo({ top: 0 })
+      top.current?.querySelector('h1')?.focus({ preventScroll: true })
+    }
+  }, [draft.step])
+
+  if (!state.meds) {
+    return (
+      <div className="head enter">
+        <h1>{T.waitingTitle}</h1>
+        <p className="soft">{T.waiting}</p>
+      </div>
+    )
+  }
+
+  const meds = state.meds
+  const owned = Object.fromEntries(meds.map((m) => [m.id, totalTablets(state.purchases[m.id])])) as Record<MedId, number>
+  const go = (step: Step) => patch({ step })
+  const prices = Object.fromEntries(meds.map((m) => [m.id, parsePeso(draft.prices[m.id] ?? '') ?? undefined])) as Partial<Record<MedId, Centavos>>
+
+  function report(): Report {
+    const bought = meds.map((m) => ({ id: m.id, tablets: Number(draft.bought[m.id] || 0) })).filter((b) => b.tablets > 0)
+    return {
+      type: 'report_sent',
+      payload: { bought, unavailable: draft.unavailable.filter((id) => !bought.some((b) => b.id === id)), date: todayManila(), urgent: draft.urgent },
+    }
+  }
+
+  async function deliver() {
+    const outbox = draft.outbox ?? { id: crypto.randomUUID(), body: report() }
+    patch({ outbox })
+    setSending('busy')
+    try {
+      await send(outbox.body, outbox.id)
+      setSending('idle')
+      setDraft(newDraft(state.resetId, 'status'))
+    } catch {
+      setSending('failed')
+    }
+  }
+
+  const newTrip = () => setDraft(newDraft(state.resetId, 'budget'))
+  const screen = {
+    meds: () => <Meds meds={meds} next={() => go('budget')} />,
+    budget: () => <Budget draft={draft} meds={meds.filter((m) => owned[m.id] < RX_DAYS)} prices={prices} patch={patch} back={() => go(state.reported ? 'status' : 'meds')} next={() => go('plan')} />,
+    plan: () => <Plan draft={draft} meds={meds} prices={prices} owned={owned} patch={patch} />,
+    bought: () => <Bought draft={draft} meds={meds} patch={patch} />,
+    review: () => <Review body={draft.outbox?.body ?? report()} meds={meds} sending={sending} locked={draft.outbox !== null} back={() => go('bought')} deliver={deliver} />,
+    status: () => <Status state={state} meds={meds} events={events} newTrip={newTrip} />,
+  }[draft.step]
+
+  return (
+    <div ref={top} key={draft.step} className="stack wide enter">
+      {screen()}
+      <p className="note" style={{ fontSize: 16 }}>{T.safety}</p>
+    </div>
+  )
+}
+
+const Title = ({ children, lead }: { children: ReactNode; lead?: string }) => (
+  <div className="stack" style={{ gap: 8 }}>
+    <h1 tabIndex={-1} style={{ outline: 0 }}>{children}</h1>
+    {lead && <p className="soft">{lead}</p>}
+  </div>
+)
+
+function Dock({ back, children }: { back?: () => void; children: ReactNode }) {
+  return (
+    <div className="dock bar">
+      {back && <button type="button" className="btn icon" style={{ width: 56 }} onClick={back} aria-label={T.back}><Icon name="back" /></button>}
+      {children}
+    </div>
+  )
+}
+
+function Meds({ meds, next }: { meds: PrescribedMed[]; next: () => void }) {
+  const [picked, setPicked] = useState<MedId>(meds[0].id)
+  return (
+    <>
+      <Title lead={T.medsLead}>{T.medsTitle}</Title>
+      <section className="card stack">
+        <BodyView part={PART[picked]} label={`${T.bodyLabel}. ${HELPS[picked]}`} />
+        <p role="status" style={{ textAlign: 'center', fontWeight: 500, minHeight: 54, textWrap: 'balance' }}>{HELPS[picked]}</p>
+        <ol className="stack" style={{ gap: 4 }}>
+          {meds.map((m, i) => (
+            <li key={m.id}>
+              <button className="pick" aria-pressed={picked === m.id} onClick={() => setPicked(m.id)}>
+                <span className="pos num">{i + 1}</span>
+                <span style={{ fontWeight: 500 }}>{MED[m.id]}</span>
+                <span className="soft" style={{ fontSize: 16 }}>{MARK[m.mark]}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <Dock><button className="btn main" onClick={next}>{T.toBudget}</button></Dock>
+    </>
+  )
+}
+
+function Money({ id, label, value, onChange, large, error }: { id: string; label: string; value: string; onChange: (v: string) => void; large?: boolean; error?: string }) {
+  return (
+    <div className="field">
+      <label htmlFor={id} className={large ? 'sr' : 'soft'} style={{ fontSize: 16 }}>{label}</label>
+      <div className={large ? 'money large' : 'money'}>
+        <span aria-hidden="true">₱</span>
+        <input id={id} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+      </div>
+      {error && <p id={`${id}-error`} className="bad" style={{ fontSize: 16 }}>{error}</p>}
+    </div>
+  )
+}
+
+function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds: PrescribedMed[]; prices: Partial<Record<MedId, Centavos>>; patch: (p: Partial<Draft>) => void; back: () => void; next: () => void }) {
+  const [checked, setChecked] = useState(false)
+  const badBudget = parsePeso(draft.budget) === null
+  const badPrice = (id: MedId) => !draft.unavailable.includes(id) && !prices[id]
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!badBudget && !meds.some((m) => badPrice(m.id))) return next()
+    setChecked(true)
+    const form = e.currentTarget
+    requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+  }
+
+  const toggle = (id: MedId) => patch({ unavailable: draft.unavailable.includes(id) ? draft.unavailable.filter((x) => x !== id) : [...draft.unavailable, id] })
+
+  return (
+    <form className="stack wide" onSubmit={submit} noValidate>
+      <Title>{T.budgetTitle}</Title>
+      <Money large id="budget" label={T.budget} value={draft.budget} onChange={(budget) => patch({ budget })} error={checked && badBudget ? T.badBudget : undefined} />
+      <section className="card stack">
+        <div>
+          <h2>{T.pricesTitle}</h2>
+          <p className="soft" style={{ fontSize: 16 }}>{T.pricesLead}</p>
+        </div>
+        <ul className="rows">
+          {meds.map((m) => {
+            const out = draft.unavailable.includes(m.id)
+            return (
+              <li key={m.id} className="stack" style={{ gap: 12 }}>
+                <div className="row between">
+                  <h3 style={{ fontSize: 18 }}>{MED[m.id]}</h3>
+                  <button type="button" className={out ? 'btn small on' : 'btn small'} aria-pressed={out} onClick={() => toggle(m.id)} aria-label={`${T.unavailable}: ${MED[m.id]}`}>
+                    {out && <Icon name="check" />}{T.unavailable}
+                  </button>
+                </div>
+                {!out && <Money id={`price-${m.id}`} label={T.perTablet} value={draft.prices[m.id] ?? ''} onChange={(v) => patch({ prices: { ...draft.prices, [m.id]: v } })} error={checked && badPrice(m.id) ? T.badPrice : undefined} />}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <Dock back={back}><button className="btn main">{T.toPlan}</button></Dock>
+    </form>
+  )
+}
+
+function Plan({ draft, meds, prices, owned, patch }: { draft: Draft; meds: PrescribedMed[]; prices: Partial<Record<MedId, Centavos>>; owned: Record<MedId, number>; patch: (p: Partial<Draft>) => void }) {
+  const budget = parsePeso(draft.budget)
+  const plan = budget === null ? null : suggest(meds, budget, prices, draft.unavailable, owned)
+  const back = () => patch({ step: 'budget' })
+
+  if (!plan || plan.kind === 'incomplete') {
+    return (
+      <>
+        <Title lead={T.badPrice}>{T.pricesTitle}</Title>
+        <Dock><button className="btn main" onClick={back}>{T.back}</button></Dock>
+      </>
+    )
+  }
+
+  if (plan.kind === 'short') {
+    return (
+      <>
+        <Title lead={T.short(formatPeso(plan.missingAmount))}>{T.shortTitle}</Title>
+        <p className="note" style={{ fontWeight: 500 }}>{T.pharmacist}</p>
+        <div className="stack">
+          <button className="btn" onClick={back}>{T.askGeneric}</button>
+          <button className="btn quiet" onClick={() => patch({ bought: {}, urgent: false, step: 'bought' })}>{T.recordAnyway}</button>
+        </div>
+        <Dock back={back}><button className="btn main" onClick={() => patch({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button></Dock>
+      </>
+    )
+  }
+
+  const buy = () => patch({ bought: Object.fromEntries(plan.lines.map((l) => [l.id, String(l.tablets)])), urgent: false, step: 'bought' })
+  return (
+    <>
+      <section className="hero">
+        <h1 tabIndex={-1} style={{ outline: 0, fontSize: 18, lineHeight: 1.4, letterSpacing: 0 }}>{T.planTitle}</h1>
+        <p className="big num" style={{ margin: '8px 0' }}>{formatPeso(plan.total)}</p>
+        <p className="dim num">{T.left(formatPeso(plan.left))}</p>
+        <ul style={{ marginTop: 8 }}>
+          {plan.lines.map((l) => <PlanLine key={l.id} line={l} owned={owned[l.id]} />)}
+        </ul>
+      </section>
+      <button className="btn" onClick={() => patch({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button>
+      <Dock back={back}><button className="btn main" onClick={buy}>{T.didBuy}</button></Dock>
+    </>
+  )
+}
+
+function PlanLine({ line, owned }: { line: SuggestionLine; owned: number }) {
+  const days = Math.min(RX_DAYS, owned + line.tablets)
+  return (
+    <li className="stack" style={{ gap: 12 }}>
+      <div className="row between" style={{ alignItems: 'baseline' }}>
+        <h2 style={{ fontSize: 18 }}>{MED[line.id]}</h2>
+        {line.tablets > 0 && <span className="num" style={{ whiteSpace: 'nowrap' }}>{formatPeso(line.cost)}</span>}
+      </div>
+      <Strip light days={days} label={T.daysCovered(days)} />
+      <p className="dim num" style={{ fontSize: 16 }}>{line.tablets > 0 ? `${T.tablets(line.tablets)}, ${T.note[line.note].toLowerCase()}` : T.note[line.note]}</p>
+    </li>
+  )
+}
+
+function Bought({ draft, meds, patch }: { draft: Draft; meds: PrescribedMed[]; patch: (p: Partial<Draft>) => void }) {
+  const valid = (v: string) => /^\d{0,2}$/.test(v) && Number(v) <= MAX_TABLETS
+  const set = (id: MedId, v: string) => patch({ bought: { ...draft.bought, [id]: v } })
+  const allValid = meds.every((m) => valid(draft.bought[m.id] ?? ''))
+  return (
+    <>
+      <Title lead={T.boughtLead}>{T.boughtTitle}</Title>
+      <section className="card">
+        <ul className="rows">
+          {meds.map((m) => {
+            const v = draft.bought[m.id] ?? ''
+            const step = (by: number) => set(m.id, String(Math.min(MAX_TABLETS, Math.max(0, (Number(v) || 0) + by))))
+            return (
+              <li key={m.id} className="stack" style={{ gap: 12 }}>
+                <label htmlFor={`n-${m.id}`} style={{ fontWeight: 500 }}>{MED[m.id]}</label>
+                <div className="row" style={{ gap: 8 }}>
+                  <button className="btn icon" style={{ width: 56, fontSize: 24 }} onClick={() => step(-1)} aria-label={`${T.less}: ${MED[m.id]}`}>−</button>
+                  <div className="money" style={{ flex: 1, paddingLeft: 0 }}>
+                    <input id={`n-${m.id}`} inputMode="numeric" autoComplete="off" placeholder="0" value={v} onChange={(e) => set(m.id, e.target.value.trim())} aria-invalid={!valid(v)} style={{ textAlign: 'center' }} />
+                  </div>
+                  <button className="btn icon" style={{ width: 56, fontSize: 24 }} onClick={() => step(1)} aria-label={`${T.more}: ${MED[m.id]}`}>+</button>
+                </div>
+                {!valid(v) && <p className="bad" style={{ fontSize: 16 }}>{T.badTablets}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <Dock back={() => patch({ step: 'plan' })}><button className="btn main" disabled={!allValid} onClick={() => patch({ step: 'review' })}>{T.toReview}</button></Dock>
+    </>
+  )
+}
+
+function Review({ body, meds, sending, locked, back, deliver }: { body: Report; meds: PrescribedMed[]; sending: 'idle' | 'busy' | 'failed'; locked: boolean; back: () => void; deliver: () => void }) {
+  const { bought, unavailable, date, urgent } = body.payload
+  const lines = meds.filter((m) => bought.some((b) => b.id === m.id) || unavailable.includes(m.id))
+  return (
+    <>
+      <Title>{T.reviewTitle}</Title>
+      <section className="card stack">
+        {urgent && <p className="note alert" style={{ fontWeight: 500 }}>{T.urgent}</p>}
+        <p className="soft">{bought.length ? T.boughtOn(dayFil(date)) : T.nothing}</p>
+        {lines.length > 0 && (
+          <ul className="rows">
+            {lines.map((m) => {
+              const b = bought.find((x) => x.id === m.id)
+              return (
+                <li key={m.id} className="row between">
+                  <span style={{ fontWeight: 500 }}>{MED[m.id]}</span>
+                  <span className="num soft" style={{ textAlign: 'right' }}>{b ? T.tablets(b.tablets) : T.note.unavailable}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+      <p className="soft">{T.notSent}</p>
+      <p role="alert" className="bad">{sending === 'failed' ? T.failed : ''}</p>
+      <Dock back={locked ? undefined : back}>
+        <button className="btn main" disabled={sending === 'busy'} onClick={deliver}>{sending === 'busy' ? T.sending : sending === 'failed' ? T.retry : T.send}</button>
+      </Dock>
+    </>
+  )
+}
+
+function Status({ state, meds, events, newTrip }: { state: CaseState; meds: PrescribedMed[]; events: RoomEvent[]; newTrip: () => void }) {
+  const short = (id: MedId) => totalTablets(state.purchases[id]) < RX_DAYS
+  const cheaper = meds.filter((m) => state.decisions[m.id] === 'cheaper_ok' && short(m.id))
+  const steps = [
+    { label: T.sent, done: state.reported },
+    { label: T.seen, done: state.seen },
+    ...(state.lastAction ? [{ label: ACTION[state.lastAction], done: true }] : []),
+  ]
+  return (
+    <>
+      <Title>{T.statusTitle}</Title>
+      {cheaper.map((m) => <p key={`${m.id}-${events.length}`} className="note" role="status" style={{ fontWeight: 500 }}>{T.cheaper(MED[m.id])}</p>)}
+      <section className="card">
+        <ul className="rows">
+          {meds.map((m) => {
+            const days = Math.min(RX_DAYS, totalTablets(state.purchases[m.id]))
+            const through = coveredThrough(state.purchases[m.id])
+            return (
+              <li key={m.id} className="stack" style={{ gap: 8 }}>
+                <h2 style={{ fontSize: 18 }}>{MED[m.id]}</h2>
+                <Strip days={days} label={T.daysCovered(days)} />
+                <p className="soft" style={{ fontSize: 16 }}>{through ? T.through(dayFil(through)) : state.unavailable.includes(m.id) ? T.note.unavailable : T.noTablets}</p>
+                {state.decisions[m.id] === 'gap_ok' && short(m.id) && <p style={{ fontSize: 16, color: 'var(--good)', fontWeight: 500 }}>{T.gapOk}</p>}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <section className="card stack">
+        <ol className="track" role="status">
+          {steps.map((s) => <li key={s.label} className={s.done ? 'done' : undefined}><Icon name={s.done ? 'check' : 'ring'} />{s.label}</li>)}
+        </ol>
+        <p className="muted" style={{ fontSize: 16 }}>{T.countNote}</p>
+      </section>
+      <Dock><button className="btn main" onClick={newTrip}>{cheaper.length ? T.newPrice : T.again}</button></Dock>
+    </>
+  )
+}

@@ -1,12 +1,9 @@
 import { useRoute } from './route'
+import { Room } from './screens/Room'
+import { Start } from './screens/Start'
+import { Frame } from './ui/Frame'
 
 export default function App() {
   const route = useRoute()
-  return (
-    <main>
-      <h1>LinawRx</h1>
-      <p>{route.page === 'room' ? route.role : 'Know what to buy first'}</p>
-      <p>Sample only, not clinically reviewed</p>
-    </main>
-  )
+  return route.page === 'room' ? <Room key={route.token} token={route.token} role={route.role} /> : <Frame><Start /></Frame>
 }
