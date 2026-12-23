@@ -1,6 +1,6 @@
 # LinawRx prototype plan
 
-Agreed on December 22, 2026. Nothing is built or tested yet.
+Agreed on December 22, 2026. The prototype follows this plan. One rule was added while building: on a later trip, the suggestion subtracts tablets already bought.
 
 ## Scope
 
