@@ -137,8 +137,7 @@ function Meds({ meds, next }: { meds: PrescribedMed[]; next: () => void }) {
     <>
       <Title lead={T.medsLead}>{T.medsTitle}</Title>
       <section className="card stack">
-        <BodyView part={PART[picked]} label={`${T.bodyLabel}. ${HELPS[picked]}`} />
-        <p role="status" style={{ textAlign: 'center', fontWeight: 500, minHeight: 54, textWrap: 'balance' }}>{HELPS[picked]}</p>
+        <BodyView part={PART[picked]} label={`${T.bodyLabel}. ${HELPS[picked]}`} helps={HELPS[picked]} />
         <ol className="stack" style={{ gap: 4 }}>
           {meds.map((m, i) => (
             <li key={m.id}>
@@ -156,13 +155,16 @@ function Meds({ meds, next }: { meds: PrescribedMed[]; next: () => void }) {
   )
 }
 
-function Money({ id, label, value, onChange, large, error }: { id: string; label: string; value: string; onChange: (v: string) => void; large?: boolean; error?: string }) {
+function Money({ id, label, value, onChange, large, disabled, error, children }: { id: string; label: ReactNode; value: string; onChange: (v: string) => void; large?: boolean; disabled?: boolean; error?: string; children?: ReactNode }) {
   return (
     <div className="field">
-      <label htmlFor={id} className={large ? 'sr' : 'soft'} style={{ fontSize: 16 }}>{label}</label>
-      <div className={large ? 'money large' : 'money'}>
-        <span aria-hidden="true">₱</span>
-        <input id={id} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+      <label htmlFor={id} className={large ? 'sr' : undefined} style={{ fontWeight: 500 }}>{label}</label>
+      <div className="row" style={{ gap: 8 }}>
+        <div className={large ? 'money large' : 'money'}>
+          <span aria-hidden="true">₱</span>
+          <input id={id} inputMode="decimal" autoComplete="off" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+        </div>
+        {children}
       </div>
       {error && <p id={`${id}-error`} className="bad" style={{ fontSize: 16 }}>{error}</p>}
     </div>
@@ -186,7 +188,7 @@ function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds
 
   return (
     <>
-    <form id="budget-form" className="stack wide" onSubmit={submit} noValidate>
+      <form id="budget-form" className="stack wide" onSubmit={submit} noValidate>
       <Title>{T.budgetTitle}</Title>
       <Money large id="budget" label={T.budget} value={draft.budget} onChange={(budget) => patch({ budget })} error={checked && badBudget ? T.badBudget : undefined} />
       <section className="card stack">
@@ -198,21 +200,19 @@ function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds
           {meds.map((m) => {
             const out = draft.unavailable.includes(m.id)
             return (
-              <li key={m.id} className="stack" style={{ gap: 12 }}>
-                <div className="row between">
-                  <h3 style={{ fontSize: 18 }}>{MED[m.id]}</h3>
-                  <button type="button" className={out ? 'btn small on' : 'btn small'} aria-pressed={out} onClick={() => toggle(m.id)} aria-label={`${T.unavailable}: ${MED[m.id]}`}>
+              <li key={m.id}>
+                <Money id={`price-${m.id}`} label={<>{MED[m.id]}<span className="sr">, {T.perTablet}</span></>} value={out ? '' : draft.prices[m.id] ?? ''} disabled={out} onChange={(v) => patch({ prices: { ...draft.prices, [m.id]: v } })} error={checked && badPrice(m.id) ? T.badPrice : undefined}>
+                  <button type="button" className={out ? 'btn on' : 'btn'} aria-pressed={out} onClick={() => toggle(m.id)} aria-label={`${T.unavailable}: ${MED[m.id]}`}>
                     {out && <Icon name="check" />}{T.unavailable}
                   </button>
-                </div>
-                {!out && <Money id={`price-${m.id}`} label={T.perTablet} value={draft.prices[m.id] ?? ''} onChange={(v) => patch({ prices: { ...draft.prices, [m.id]: v } })} error={checked && badPrice(m.id) ? T.badPrice : undefined} />}
+                </Money>
               </li>
             )
           })}
         </ul>
       </section>
-    </form>
-    <Dock back={back}><button className="btn main" form="budget-form">{T.toPlan}</button></Dock>
+      </form>
+      <Dock back={back}><button className="btn main" form="budget-form">{T.toPlan}</button></Dock>
     </>
   )
 }
@@ -265,12 +265,12 @@ function Plan({ draft, meds, prices, owned, go }: { draft: Draft; meds: Prescrib
 function PlanLine({ line, owned }: { line: SuggestionLine; owned: number }) {
   const days = Math.min(RX_DAYS, owned + line.tablets)
   return (
-    <li className="stack" style={{ gap: 12 }}>
+    <li className="stack" style={{ gap: 8 }}>
       <div className="row between" style={{ alignItems: 'baseline' }}>
         <h2 style={{ fontSize: 18 }}>{MED[line.id]}</h2>
         {line.tablets > 0 && <span className="num" style={{ whiteSpace: 'nowrap' }}>{formatPeso(line.cost)}</span>}
       </div>
-      <Strip light days={days} label={T.daysCovered(days)} />
+      {days > 0 && <Strip light days={days} label={T.daysCovered(days)} />}
       <p className="dim num" style={{ fontSize: 16 }}>{line.tablets > 0 ? `${T.tablets(line.tablets)}, ${T.note[line.note].toLowerCase()}` : T.note[line.note]}</p>
     </li>
   )
@@ -289,14 +289,14 @@ function Bought({ draft, meds, patch, go }: { draft: Draft; meds: PrescribedMed[
             const v = draft.bought[m.id] ?? ''
             const step = (by: number) => set(m.id, String(Math.min(MAX_TABLETS, Math.max(0, (Number(v) || 0) + by))))
             return (
-              <li key={m.id} className="stack" style={{ gap: 12 }}>
-                <label htmlFor={`n-${m.id}`} style={{ fontWeight: 500 }}>{MED[m.id]}</label>
+              <li key={m.id} className="stack" style={{ gap: 8 }}>
                 <div className="row" style={{ gap: 8 }}>
-                  <button className="btn icon" style={{ width: 56, fontSize: 24 }} onClick={() => step(-1)} aria-label={`${T.less}: ${MED[m.id]}`}>−</button>
-                  <div className="money" style={{ flex: 1, paddingLeft: 0 }}>
-                    <input id={`n-${m.id}`} inputMode="numeric" autoComplete="off" placeholder="0" value={v} onChange={(e) => set(m.id, e.target.value.trim())} aria-invalid={!valid(v)} style={{ textAlign: 'center' }} />
+                  <label htmlFor={`n-${m.id}`} style={{ flex: 1, fontWeight: 500, lineHeight: 1.3 }}>{MED[m.id]}</label>
+                  <button className="btn icon" style={{ fontSize: 24 }} onClick={() => step(-1)} aria-label={`${T.less}: ${MED[m.id]}`}>−</button>
+                  <div className="money" style={{ flex: '0 0 72px', paddingLeft: 0 }}>
+                    <input id={`n-${m.id}`} inputMode="numeric" autoComplete="off" placeholder="0" value={v} onChange={(e) => set(m.id, e.target.value.trim())} aria-invalid={!valid(v)} style={{ textAlign: 'center', paddingInline: 0 }} />
                   </div>
-                  <button className="btn icon" style={{ width: 56, fontSize: 24 }} onClick={() => step(1)} aria-label={`${T.more}: ${MED[m.id]}`}>+</button>
+                  <button className="btn icon" style={{ fontSize: 24 }} onClick={() => step(1)} aria-label={`${T.more}: ${MED[m.id]}`}>+</button>
                 </div>
                 {!valid(v) && <p className="bad" style={{ fontSize: 16 }}>{T.badTablets}</p>}
               </li>

@@ -37,7 +37,7 @@ export const T = {
   waiting: 'Lalabas dito ang listahan kapag naipadala na ito ng doktor',
 
   medsTitle: 'Ang reseta mo',
-  medsLead: 'Nakaayos ayon sa doktor mo. Pindutin ang gamot para makita kung ano ang tinutulungan nito.',
+  medsLead: 'Nakaayos ayon sa doktor mo',
   toBudget: 'Ilagay ang budget',
 
   budgetTitle: 'Magkano ang budget mo?',

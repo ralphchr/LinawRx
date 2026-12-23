@@ -117,16 +117,16 @@ export function Doctor({ token, state, send }: Props) {
 function Gap({ med, days, decision, busy, decide }: { med: PrescribedMed; days: number; decision?: Decision; busy: boolean; decide: (d: Decision) => void }) {
   return (
     <li className="stack" style={{ gap: 12 }}>
-      <div className="row between wrap">
+      <div className="row between wrap" style={{ gap: '0 12px' }}>
         <h3>{MED_NAME[med.id]}</h3>
         <span className="soft num">{days} of {RX_DAYS} days bought</span>
       </div>
       <Strip days={days} min={med.mark === 'fewer' ? med.minDays : 0} label={`${days} of 30 days bought`} />
-      <div className="row wrap">
+      <div className="row wrap even">
         {(['cheaper_ok', 'gap_ok'] as Decision[]).map((d) => (
           <button key={d} className={decision === d ? 'btn on' : 'btn'} aria-pressed={decision === d} disabled={busy} onClick={() => decision !== d && decide(d)}>
             {decision === d && <Icon name="check" />}
-            {decision === d ? DECISION_NAME[d] : d === 'cheaper_ok' ? 'Approve a cheaper option' : 'OK for now'}
+            {decision === d ? DECISION_NAME[d] : d === 'cheaper_ok' ? 'Approve cheaper option' : 'OK for now'}
           </button>
         ))}
       </div>
