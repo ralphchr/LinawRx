@@ -327,8 +327,8 @@ function Status({ state, meds, events, newTrip }: { state: CaseState; meds: Pres
   const short = (id: MedId) => totalTablets(state.purchases[id]) < RX_DAYS
   const cheaper = meds.filter((m) => state.decisions[m.id] === 'cheaper_ok' && short(m.id))
   const steps = [
-    { label: T.sent, done: state.reported },
-    { label: T.seen, done: state.seen },
+    { label: state.reported ? T.sent : T.notYetSent, done: state.reported },
+    { label: state.seen ? T.seen : T.notSeen, done: state.seen },
     ...(state.lastAction ? [{ label: ACTION[state.lastAction], done: true }] : []),
   ]
   return (

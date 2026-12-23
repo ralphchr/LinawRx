@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { sortClinic, type ClinicGroup, type ClinicRow } from '../lib/clinic'
 import { coveredThrough, todayManila, totalTablets } from '../lib/coverage'
 import { DECISION_NAME, MARK_NAME, MED_NAME } from '../meds'
@@ -33,6 +33,7 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
+  const details = useRef<HTMLElement>(null)
   const today = todayManila()
   const rows = sortClinic([{ key: 'ben', name: 'Lolo Ben', state }, ...samplePatients(today)], today)
   const open = rows.find((r) => r.patient.key === openKey)
@@ -52,6 +53,8 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
   function select(row: ClinicRow) {
     setOpenKey(row.patient.key)
     setError(false)
+    // On a phone the details sit below the list.
+    if (matchMedia('(max-width: 959px)').matches) requestAnimationFrame(() => details.current?.scrollIntoView({ block: 'start' }))
     if (row.patient.key === 'ben' && state.reported && !state.seen) void run({ type: 'clinic_seen', payload: {} })
   }
 
@@ -74,7 +77,7 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
             </li>
           ))}
         </ul>
-        <section className="card stack wide" aria-live="polite">
+        <section ref={details} className="card stack wide" style={{ scrollMarginTop: 88 }} aria-live="polite">
           {open ? (
             <Details key={open.patient.key} row={open} live={open.patient.key === 'ben'} busy={busy} error={error} act={(action) => run({ type: 'clinic_action', payload: { action } })} retrySeen={() => select(open)} />
           ) : (

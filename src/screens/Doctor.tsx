@@ -81,19 +81,17 @@ export function Doctor({ token, state, send }: Props) {
                     <button className="btn icon quiet" aria-disabled={i === 0} aria-label={`Move ${MED_NAME[m.id]} up`} onClick={() => move(i, -1)}><Icon name="up" /></button>
                     <button className="btn icon quiet" aria-disabled={i === meds.length - 1} aria-label={`Move ${MED_NAME[m.id]} down`} onClick={() => move(i, 1)}><Icon name="down" /></button>
                   </div>
-                  <div className="under">
-                    <Choice name={`mark-${m.id}`} legend={`How to buy ${MED_NAME[m.id]}`} value={m.mark} options={MARKS} onChange={(mark) => change(m.id, { mark })} />
-                    {m.mark === 'fewer' && (
-                      <div className="stack" style={{ gap: 12 }}>
-                        <label className="row wrap">
-                          <span>At least</span>
-                          <input type="range" min={1} max={RX_DAYS} value={m.minDays} onChange={(e) => change(m.id, { minDays: Number(e.target.value) })} style={{ flex: '1 1 160px', maxWidth: 280, accentColor: 'var(--blue)' }} />
-                          <output className="num" style={{ minWidth: 64 }}>{m.minDays} days</output>
-                        </label>
-                        <Strip days={0} min={m.minDays} label={`Minimum ${m.minDays} of 30 days`} />
-                      </div>
-                    )}
-                  </div>
+                  <Choice name={`mark-${m.id}`} legend={`How to buy ${MED_NAME[m.id]}`} value={m.mark} options={MARKS} onChange={(mark) => change(m.id, { mark })} />
+                  {m.mark === 'fewer' && (
+                    <div className="under">
+                      <label className="row wrap">
+                        <span>At least</span>
+                        <input type="range" min={1} max={RX_DAYS} value={m.minDays} onChange={(e) => change(m.id, { minDays: Number(e.target.value) })} style={{ flex: '1 1 160px', maxWidth: 280, accentColor: 'var(--blue)' }} />
+                        <output className="num" style={{ minWidth: 64 }}>{m.minDays} days</output>
+                      </label>
+                      <Strip days={0} min={m.minDays} label={`Minimum ${m.minDays} of 30 days`} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>

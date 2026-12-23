@@ -94,6 +94,8 @@ export const T = {
   statusTitle: 'Mga gamot mo',
   sent: 'Naipadala',
   seen: 'Nakita ng klinika',
+  notSeen: 'Hindi pa nakikita ng klinika',
+  notYetSent: 'Wala pang naipapadala',
   through: (date: string) => `May gamot hanggang ${date}`,
   noTablets: 'Wala pang nabibili',
   countNote: 'Ang mga nabili mo lang dito ang binibilang, hindi ang mga nasa bahay na.',

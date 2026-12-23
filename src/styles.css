@@ -114,7 +114,7 @@ a { color: var(--blue); }
   display: flex;
   align-items: center;
   gap: 16px;
-  width: min(1200px, 100% - 24px);
+  width: min(1200px, 100% - 32px);
   min-height: 56px;
   margin: 12px auto 0;
   padding: 8px 8px 8px 16px;
@@ -122,6 +122,7 @@ a { color: var(--blue); }
 }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 500; color: var(--ink); text-decoration: none; }
 .brand svg { width: 24px; height: 24px; display: block; }
+.top .switch a { padding: 4px 16px; }
 .top .end { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; }
 .page { width: min(1200px, 100% - 32px); margin: 0 auto; padding: 32px 0 48px; }
 .page.phone { width: min(480px, 100% - 32px); padding: 24px 0 144px; font-size: 18px; }
@@ -197,7 +198,7 @@ a { color: var(--blue); }
   display: grid;
   place-items: center;
   min-height: 40px;
-  padding: 4px 14px;
+  padding: 4px 8px;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
@@ -244,8 +245,8 @@ a { color: var(--blue); }
 .doctor { display: grid; gap: 24px; align-items: start; }
 .rank { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px 16px; align-items: center; }
 .rank .pos { font-size: 24px; font-weight: 500; color: var(--blue); }
-.rank .under { grid-column: 1 / -1; display: grid; gap: 16px; }
-.rank .switch { display: grid; }
+.rank .switch { grid-column: 1 / -1; grid-row: 2; display: grid; }
+.rank .under { grid-column: 1 / -1; display: grid; gap: 12px; }
 .qr { display: block; width: 100%; max-width: 208px; padding: 12px; border-radius: 14px; background: #fff; }
 
 /* Clinic */
@@ -259,7 +260,7 @@ a { color: var(--blue); }
 .tag.running_out, .tag.not_started { color: var(--blue-deep); }
 
 /* Body view */
-.body { position: relative; height: 300px; }
+.body { position: relative; height: 248px; }
 .body > svg, .body > .three { position: absolute; inset: 0; width: 100%; height: 100%; }
 .body .shell { fill: rgb(255 255 255 / 0.55); stroke: rgb(26 79 214 / 0.28); stroke-width: 1.5; }
 .body .organ { fill: #b7c9e8; stroke: #8fa9d6; stroke-width: 1; transition: fill 400ms var(--ease), stroke 400ms var(--ease), opacity 400ms var(--ease); }
@@ -290,7 +291,9 @@ a { color: var(--blue); }
 @media (min-width: 760px) {
   .wide-only { display: inline-grid; }
   .narrow-only { display: none; }
-  .rank .switch { max-width: 480px; }
+  .rank { grid-template-columns: 32px minmax(0, 1fr) 396px auto; }
+  .rank .switch { grid-column: 3; grid-row: 1; }
+  .rank .under { grid-column: 2 / -1; }
 }
 @media (min-width: 960px) {
   .card { padding: 24px; }

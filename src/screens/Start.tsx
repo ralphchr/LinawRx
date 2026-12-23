@@ -50,7 +50,10 @@ export function Start() {
                 <h2 style={{ fontSize: 16 }}>{m.name}</h2>
                 <span className="num">{m.cost}</span>
               </div>
-              <Strip light days={m.days} label={`${m.days} of 30 days covered`} />
+              <div className="row between">
+                <Strip light days={m.days} label={`${m.days} of 30 days covered`} />
+                <span className="dim num" style={{ whiteSpace: 'nowrap' }} aria-hidden="true">{m.days} days</span>
+              </div>
             </li>
           ))}
         </ul>
