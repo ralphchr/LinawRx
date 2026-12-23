@@ -370,9 +370,11 @@ function Status({ state, meds, events, newTrip }: { state: CaseState; meds: Pres
         </ul>
       </section>
       <section className="card stack">
-        <ol className="track" role="status">
-          {steps.map((s) => <li key={s.label} className={s.done ? 'done' : undefined}><Icon name={s.done ? 'check' : 'ring'} />{s.label}</li>)}
-        </ol>
+        <div role="status">
+          <ol className="track">
+            {steps.map((s) => <li key={s.label} className={s.done ? 'done' : undefined}><Icon name={s.done ? 'check' : 'ring'} />{s.label}</li>)}
+          </ol>
+        </div>
         <p className="muted" style={{ fontSize: 16 }}>{T.countNote}</p>
       </section>
       <Dock><button className="btn main" onClick={newTrip}>{cheaper.length ? T.newPrice : T.again}</button></Dock>

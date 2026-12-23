@@ -244,7 +244,7 @@ a { color: var(--blue); }
 .money.large input, .phone .money.large input { min-height: 72px; font-size: 36px; font-weight: 500; }
 .money.large > span { font-size: 28px; }
 .bad { color: var(--alert); font-weight: 500; }
-.note { padding: 16px; border-radius: var(--r-in); background: var(--blue-soft); }
+.note { padding: 16px; border-radius: 16px; background: linear-gradient(160deg, #e6effe, #d3e2fc); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75); }
 .note.alert { background: #fdeceb; color: #7d1a14; }
 
 /* Blister strip: one dose per dot. The signature detail. */
@@ -351,6 +351,8 @@ a { color: var(--blue); }
 /* The header never leaves, so it shows live instead of fading into itself. */
 ::view-transition-old(top), ::view-transition-old(edge), ::view-transition-old(edge-foot) { display: none; }
 ::view-transition-new(top), ::view-transition-new(edge), ::view-transition-new(edge-foot) { animation: none; }
+/* Chrome is dropping SVG filters from snapshots, so the lens rests while the screen moves. */
+:root[data-move] .bar { backdrop-filter: blur(var(--frost)) blur(4px) saturate(1.7); }
 /* A moving snapshot loses what was behind it, so the glass is laid on again here. */
 ::view-transition-group(top), ::view-transition-group(dock) { border-radius: 24px; backdrop-filter: blur(8px) saturate(1.7); }
 ::view-transition-group(top) { border-radius: 18px; }
