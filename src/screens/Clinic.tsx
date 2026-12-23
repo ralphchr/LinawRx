@@ -77,7 +77,7 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
       <Enter className="clinic">
         <ul className="card stack" style={{ gap: 4, padding: 8 }}>
           {rows.map((row) => (
-            <li key={row.patient.key} style={{ viewTransitionName: `p-${row.patient.key}` }}>
+            <li key={row.patient.key} className="travels" style={{ '--as': `p-${row.patient.key}` }}>
               <button className="patient" aria-current={openKey === row.patient.key} onClick={() => select(row)}>
                 <span style={{ fontWeight: 500 }}>{row.patient.name}</span>
                 <span className={`tag ${row.group}`}><Icon name={GROUP[row.group].icon} />{GROUP[row.group].label}</span>

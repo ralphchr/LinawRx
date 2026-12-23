@@ -78,10 +78,10 @@ export function Doctor({ token, state, send }: Props) {
               </ul>
             </section>
           )}
-          <section className="card stack wide" aria-label="Medicines in order">
+          <section className="card stack wide travels panel" style={{ '--as': 'medicines' }} aria-label="Medicines in order">
             <ol className="rows">
               {meds.map((m, i) => (
-                <li key={m.id} className="rank" style={{ viewTransitionName: `med-${m.id}` }}>
+                <li key={m.id} className="rank travels live" style={{ '--as': `med-${m.id}` }}>
                   <span className="pos num" aria-hidden="true">{i + 1}</span>
                   <h2>{MED_NAME[m.id]}</h2>
                   <div className="row" style={{ gap: 4 }}>
@@ -102,7 +102,7 @@ export function Doctor({ token, state, send }: Props) {
                 </li>
               ))}
             </ol>
-            <div className="row wrap">
+            <div className="row wrap travels live" style={{ '--as': 'save' }}>
               <button className="btn main" onClick={save} disabled={busy || !unsaved}>{busy ? 'Sending' : state.meds ? 'Send changes to the phone' : 'Send to the phone'}</button>
               <p role="status" className={error ? 'bad' : 'soft'}>{error ? 'Not saved yet. Try again.' : unsaved ? 'Not sent yet' : 'On the patient’s phone'}</p>
             </div>

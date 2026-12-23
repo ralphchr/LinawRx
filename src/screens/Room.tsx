@@ -19,7 +19,7 @@ export function Room({ token, role }: { token: string; role: Role }) {
 
   const end = (
     <>
-      <span className={live ? 'live on' : 'live'}><i />{live ? (fil ? T.live : 'Live') : fil ? T.offline : 'Reconnecting'}</span>
+      <span className={live ? 'link on' : 'link'}><i />{live ? (fil ? T.live : 'Live') : fil ? T.offline : 'Reconnecting'}</span>
       <button className="btn icon quiet" onClick={() => void refresh()} aria-label={fil ? T.refresh : 'Refresh'}><Icon name="refresh" /></button>
     </>
   )

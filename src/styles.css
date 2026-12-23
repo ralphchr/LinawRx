@@ -142,9 +142,9 @@ a { color: var(--blue); }
 .sample { padding: 0 16px 24px; text-align: center; font-size: 14px; color: var(--ink-2); }
 .phone + .sample { padding-bottom: 136px; margin-top: -120px; }
 .sample .switch { margin: 12px auto 0; }
-.live { display: inline-flex; align-items: center; gap: 8px; }
-.live i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink-3); }
-.live.on i { border-color: var(--good); background: var(--good); }
+.link { display: inline-flex; align-items: center; gap: 8px; }
+.link i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink-3); }
+.link.on i { border-color: var(--good); background: var(--good); }
 
 /* Controls */
 .btn {
@@ -310,7 +310,12 @@ a { color: var(--blue); }
 .edge { view-transition-name: edge; }
 .edge.foot { view-transition-name: edge-foot; }
 .dock { view-transition-name: dock; }
-.rank { view-transition-class: row; }
+/* Only while the screen stays put. When it leaves, everything goes with it. */
+:root[data-move='still'] {
+  .travels { view-transition-name: var(--as); }
+  .live { view-transition-class: live; }
+  .panel { view-transition-class: panel; }
+}
 
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 380ms; animation-timing-function: var(--ease); }
@@ -322,8 +327,9 @@ a { color: var(--blue); }
 ::view-transition-group(top), ::view-transition-group(dock) { border-radius: 24px; backdrop-filter: blur(8px) saturate(1.7); }
 ::view-transition-group(top) { border-radius: 18px; }
 /* Rows that swap places keep their live contents and only travel. */
-::view-transition-old(*.row) { display: none; }
-::view-transition-new(*.row) { animation: none; }
+::view-transition-old(*.live), ::view-transition-old(*.panel) { display: none; }
+::view-transition-new(*.live) { animation: none; }
+::view-transition-new(*.panel) { animation: none; height: 100%; }
 
 /* Going to another screen: the old one leaves from where it was scrolled to, the new one follows from its own side. */
 :root { --side: 1; }
