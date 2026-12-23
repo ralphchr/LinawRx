@@ -262,6 +262,8 @@ a { color: var(--blue); }
 /* Body view */
 .body { position: relative; height: 248px; }
 .body > svg, .body > .three { position: absolute; inset: 0; width: 100%; height: 100%; }
+.body > .three { mask: linear-gradient(#000 80%, transparent); }
+.credit { font-size: 14px; color: var(--ink-3); text-align: center; }
 .body .shell { fill: rgb(255 255 255 / 0.55); stroke: rgb(26 79 214 / 0.28); stroke-width: 1.5; }
 .body .organ { fill: #b7c9e8; stroke: #8fa9d6; stroke-width: 1; transition: fill 400ms var(--ease), stroke 400ms var(--ease), opacity 400ms var(--ease); }
 .body .vessel { fill: none; stroke: #b7c9e8; stroke-width: 4; stroke-linecap: round; transition: stroke 400ms var(--ease), opacity 400ms var(--ease); }

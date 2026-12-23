@@ -1,12 +1,12 @@
 # LinawRx
 
-> **Status: planning.** There is no code yet. Building starts after the hackathon kickoff on December 23, 2026, 8:30 PM PHT. This README is tentative.
+> **Status: working prototype.** The doctor, patient and clinic screens run end to end. The public demo link will be added here.
 
 LinawRx helps patients who can't afford a full prescription buy what matters most, and shows the clinic what they couldn't buy.
 
 An entry for the [E-Konsulta Christmas Hackathon 2026](https://hackathon.ekonsultaclinic.ph/). This is an independent project and is not connected to E-Konsulta's systems.
 
-## How it will work
+## How it works
 
 1. **The doctor** ranks the medicines after an online consultation and marks each one *Buy in full*, *Fewer days OK* or *Can wait*.
 2. **The patient** taps a medicine on their phone to see which part of the body it helps protect.
@@ -37,9 +37,29 @@ Total: ₱492. The clinic sees that the cholesterol medicine will run out early.
 - Nothing is sent to the clinic until the patient taps Send.
 - LinawRx does not diagnose, set doses or promise a reply from the clinic.
 
-## Planned tools
+## Run it
 
-React, Three.js and Supabase. Setup steps and a demo link will be added once there is something to run.
+You need Node.js 22 or newer and a free [Supabase](https://supabase.com) project.
+
+1. Install the packages: `npm install`
+2. In the Supabase SQL editor, run [`supabase/migrations/20261223140000_rooms.sql`](supabase/migrations/20261223140000_rooms.sql). Use a new project: the script removes public access to every function in the `public` schema except its own three.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and **publishable** key. Never use the secret key.
+4. Start the app: `npm run dev`
+
+`npm test` runs the budget, date, sorting and database tests. `npm run build` makes the production build. On Vercel, import the repository and add the same two environment variables.
+
+## How it's built
+
+- **App:** React, TypeScript and Vite. Three.js loads only when the patient opens the 3D view.
+- **Database:** Supabase. The browser can't read or write the tables. It can only call three functions, and only for a room whose link it has.
+- **Privacy:** the database rejects any report with extra fields, so a budget or price can't be stored even by mistake.
+
+## Known limits
+
+- One room link opens all three screens. The roles are for the demo and are not a security boundary.
+- Creating demo rooms is not rate limited.
+- Only four sample medicines, each one tablet a day for 30 days.
+- The Tagalog text hasn't been reviewed by a health professional.
 
 ## Documents
 
@@ -47,7 +67,9 @@ React, Three.js and Supabase. Setup steps and a demo link will be added once the
 
 ## Credits
 
-The 3D view is planned to use organ models by Kristen Browne from the [HuBMAP CCF 3D Reference Object Library](https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No model files are in this repository yet.
+The 3D view uses organ models by Kristen Browne from the [HuBMAP CCF 3D Reference Object Library](https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The models were simplified, compressed and recolored. See [the model credits](public/models/CREDITS.md).
+
+Icons are from [Lucide](https://lucide.dev) (ISC). The typeface is [Geist](https://vercel.com/font) (OFL).
 
 ## License
 

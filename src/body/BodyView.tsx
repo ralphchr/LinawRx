@@ -42,12 +42,12 @@ export function BodyView({ part, label }: { part: BodyPart | null; label: string
         {mode !== '3d' && <FlatBody part={part} label={label} />}
         <div className="three" ref={box} style={{ visibility: mode === '3d' ? 'visible' : 'hidden' }} role={mode === '3d' ? 'img' : undefined} aria-label={mode === '3d' ? label : undefined} />
       </div>
-      {mode === 'failed' ? (
+      {mode === '3d' ? (
+        <a className="credit" href="https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html" target="_blank" rel="noreferrer">{T.credit3d}</a>
+      ) : mode === 'failed' ? (
         <p className="muted" role="status">{T.failed3d}</p>
       ) : (
-        mode !== '3d' && (
-          <button className="btn quiet small" onClick={open} disabled={mode === 'loading'}>{mode === 'loading' ? T.loading3d : T.show3d}</button>
-        )
+        <button className="btn quiet small" onClick={open} disabled={mode === 'loading'}>{mode === 'loading' ? T.loading3d : T.show3d}</button>
       )}
     </div>
   )
