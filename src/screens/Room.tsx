@@ -13,7 +13,9 @@ export function Room({ token, role }: { token: string; role: Role }) {
   const { status, events, live, refresh, send } = useRoom(token)
   const state = useMemo(() => deriveCase(events), [events])
   const fil = role === 'patient'
-  useEffect(() => scrollTo(0, 0), [role])
+  useEffect(() => {
+    scrollTo(0, 0)
+  }, [role])
 
   const end = (
     <>
