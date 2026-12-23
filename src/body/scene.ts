@@ -26,8 +26,8 @@ export interface BodyScene {
 }
 
 // Designer-tunable look.
-const SKIN_COLOR = '#d6e6f7'
-const SKIN_OPACITY = 0.12
+const SKIN_COLOR = '#bcd3f5'
+const SKIN_OPACITY = 0.2
 const ORGAN_COLOR = '#a9bdd9'
 const ACTIVE_COLOR = '#1a4fd6'
 const DIM_OPACITY = 0.35
@@ -95,6 +95,8 @@ export async function mountBodyScene(container: HTMLElement): Promise<BodyScene>
       transparent: true,
       roughness: 0.6,
       metalness: 0,
+      polygonOffset: true,
+      polygonOffsetUnits: part === 'vessels' ? 6000 : 0,
     })
     levels[part] = { active: 0, dim: 0 }
   }
@@ -220,13 +222,13 @@ export async function mountBodyScene(container: HTMLElement): Promise<BodyScene>
     for (const part of PARTS) useMaterial(roots[part], organMats[part], 0)
     group.add(skin.scene, heart.scene, kidneys.scene, vessels.scene)
 
-    // Centre and frame on the organs; the skin is much larger and would shrink them.
+    // Frame the heart and kidneys. The skin and vessels run past the edges.
     group.updateMatrixWorld(true)
     const box = new Box3()
-    for (const part of PARTS) box.expandByObject(roots[part])
+    for (const part of ['heart', 'kidneys'] as const) box.expandByObject(roots[part])
     if (box.isEmpty()) throw new Error('Body models contain no geometry')
     group.position.copy(box.getCenter(new Vector3())).negate()
-    radius = box.getSize(new Vector3()).length() / 2
+    radius = (box.getSize(new Vector3()).length() / 2) * 1.25
   } catch (e) {
     dispose()
     throw e
@@ -243,6 +245,8 @@ export async function mountBodyScene(container: HTMLElement): Promise<BodyScene>
   return {
     highlight(part) {
       selected = part
+      // The heart and vessel models share the aorta. The selected one shows on top.
+      for (const p of PARTS) organMats[p].polygonOffsetUnits = p === part ? -6000 : p === 'vessels' ? 6000 : 0
       if (reduced) step(Infinity)
       requestRender()
     },

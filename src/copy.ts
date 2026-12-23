@@ -108,5 +108,6 @@ export const T = {
   show3d: 'Tingnan sa 3D',
   loading3d: 'Binubuksan ang 3D',
   failed3d: 'Hindi mabuksan ang 3D sa teleponong ito',
+  credit3d: 'Modelo: Kristen Browne, HuBMAP, CC BY 4.0, pinasimple at binago ang kulay',
   bodyLabel: 'Guhit ng katawan',
 }
