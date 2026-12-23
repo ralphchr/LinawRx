@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { roomHash, type Role } from '../route'
+import { lens } from './lens'
 
 const ROLES: { role: Role; label: string }[] = [
   { role: 'doctor', label: 'Doctor' },
@@ -32,7 +33,8 @@ export function Frame({ room, end, children }: Props) {
   return (
     <div lang={patient ? 'fil' : 'en'}>
       <div className="ribs" />
-      <header className="top bar">
+      <div className="ribs edge" />
+      <header className="top bar" ref={lens}>
         <a className="brand" href="#/">
           <img src="/icon.svg" width="24" height="24" alt="" />
           LinawRx
