@@ -86,7 +86,7 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
             </li>
           ))}
         </ul>
-        <section ref={details} className="card stack wide" style={{ scrollMarginTop: 88 }} aria-live="polite">
+        <section ref={details} className="card stack wide" aria-live="polite">
           {open ? (
             <Details key={open.patient.key} row={open} live={open.patient.key === 'ben'} busy={busy} error={error} act={(action) => run({ type: 'clinic_action', payload: { action } })} retrySeen={() => select(open)} />
           ) : (
