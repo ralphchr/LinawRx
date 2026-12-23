@@ -223,7 +223,7 @@ a { color: var(--blue); }
 .note.alert { background: #fdeceb; color: #7d1a14; }
 
 /* Blister strip: one dose per dot. The signature detail. */
-.strip { display: block; width: 100%; max-width: 360px; overflow: visible; }
+.strip { display: block; width: 100%; min-width: 0; max-width: 360px; overflow: visible; }
 .strip circle { fill: rgb(26 79 214 / 0.06); stroke: rgb(26 79 214 / 0.45); stroke-width: 0.6; }
 .strip .in { fill: var(--blue); stroke: none; transform-box: fill-box; transform-origin: center; animation: pop 360ms var(--ease) backwards; }
 .strip .min { fill: #b9cff8; stroke: var(--blue); }
