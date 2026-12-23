@@ -142,9 +142,9 @@ a { color: var(--blue); }
 .sample { padding: 0 16px 24px; text-align: center; font-size: 14px; color: var(--ink-2); }
 .phone + .sample { padding-bottom: 136px; margin-top: -120px; }
 .sample .switch { margin: 12px auto 0; }
-.live { display: inline-flex; align-items: center; gap: 8px; }
-.live i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink-3); }
-.live.on i { border-color: var(--good); background: var(--good); }
+.link { display: inline-flex; align-items: center; gap: 8px; }
+.link i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink-3); }
+.link.on i { border-color: var(--good); background: var(--good); }
 
 /* Controls */
 .btn {
@@ -162,18 +162,21 @@ a { color: var(--blue); }
   color: var(--ink);
   transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease);
 }
-.btn:hover { background: #fff; border-color: rgb(26 79 214 / 0.4); }
-.btn:active { transform: scale(0.98); }
+.btn:active { transform: scale(0.97); transition-duration: 60ms; }
 .btn[disabled], .btn[aria-disabled='true'] { opacity: 0.45; cursor: default; transform: none; }
 .btn.main { background: var(--blue); border-color: transparent; color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28); }
-.btn.main:hover { background: var(--blue-deep); }
 .btn.quiet { background: transparent; border-color: transparent; color: var(--blue); }
-.btn.quiet:hover { background: rgb(26 79 214 / 0.08); }
 .btn.icon { width: 44px; padding: 0; }
 .btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-deep); }
 .phone .btn { min-height: 56px; font-size: 18px; border-radius: 16px; }
 .phone .btn.small { min-height: 48px; font-size: 16px; }
 .full { width: 100%; }
+@media (hover: hover) {
+  .btn:hover { background: #fff; border-color: rgb(26 79 214 / 0.4); }
+  .btn.main:hover { background: var(--blue-deep); }
+  .btn.quiet:hover { background: rgb(26 79 214 / 0.08); }
+  .patient:not([aria-current='true']):hover { background: rgb(255 255 255 / 0.6); }
+}
 
 .dock {
   position: fixed;
@@ -200,8 +203,8 @@ a { color: var(--blue); }
   border-radius: 10px;
   background: #fff;
   box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgb(13 28 61 / 0.14);
-  transform: translateX(calc(100% * var(--i)));
-  transition: transform 320ms var(--ease);
+  translate: calc(100% * var(--i));
+  transition: translate 320ms var(--ease);
 }
 .switch label, .switch a {
   position: relative;
@@ -233,13 +236,18 @@ a { color: var(--blue); }
 .note.alert { background: #fdeceb; color: #7d1a14; }
 
 /* Blister strip: one dose per dot. The signature detail. */
-.strip { display: block; width: 100%; min-width: 0; max-width: 360px; overflow: visible; }
-.strip circle { fill: rgb(26 79 214 / 0.06); stroke: rgb(26 79 214 / 0.45); stroke-width: 0.6; }
-.strip .in { fill: var(--blue); stroke: none; transform-box: fill-box; transform-origin: center; animation: pop 360ms var(--ease) backwards; }
+.strip { position: relative; width: 100%; min-width: 0; max-width: 360px; }
+.strip svg { display: block; width: 100%; }
+.strip path { fill: rgb(26 79 214 / 0.06); stroke: rgb(26 79 214 / 0.45); stroke-width: 0.6; }
 .strip .min { fill: #b9cff8; stroke: var(--blue); }
-.strip.light circle { fill: rgb(255 255 255 / 0.06); stroke: rgb(255 255 255 / 0.6); }
-.strip.light .in { fill: #fff; }
-@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+.strip .fill { position: absolute; inset: 0; overflow: hidden; animation: window 700ms 80ms var(--ease) backwards; }
+.strip .fill svg { animation: hold 700ms 80ms var(--ease) backwards; }
+.strip .fill path { fill: var(--blue); stroke: none; }
+.strip.light path { fill: rgb(255 255 255 / 0.06); stroke: rgb(255 255 255 / 0.6); }
+.strip.light .fill path { fill: #fff; }
+/* The window slides in while its contents slide the other way, so the doses stay put and fill from the left. */
+@keyframes window { from { transform: translateX(-100%); } }
+@keyframes hold { from { transform: translateX(100%); } }
 
 /* Rows */
 .rows > li { padding: 16px 0; border-top: 1px solid var(--hair); }
@@ -261,8 +269,8 @@ a { color: var(--blue); }
 
 /* Clinic */
 .clinic { display: grid; gap: 24px; align-items: start; }
-.patient { display: grid; gap: 4px 12px; grid-template-columns: 1fr auto; width: 100%; padding: 16px; border: 1px solid transparent; border-radius: var(--r-in); background: transparent; text-align: left; transition: background-color 150ms var(--ease); }
-.patient:hover { background: rgb(255 255 255 / 0.6); }
+.patient { display: grid; gap: 4px 12px; grid-template-columns: 1fr auto; width: 100%; padding: 16px; border: 1px solid transparent; border-radius: var(--r-in); background: transparent; text-align: left; transition: background-color 150ms var(--ease), transform 150ms var(--ease); }
+.pick:active, .patient:active { transform: scale(0.985); transition-duration: 60ms; }
 .patient[aria-current='true'] { background: #fff; border-color: rgb(26 79 214 / 0.35); }
 .patient .what { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
 .tag { font-size: 14px; font-weight: 500; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -280,7 +288,7 @@ a { color: var(--blue); }
 .body [data-lit='true'] .organ { fill: var(--blue); stroke: var(--blue-deep); }
 .body [data-lit='true'] .vessel { stroke: var(--blue); }
 .body .dimmed [data-lit='false'] { opacity: 0.45; }
-.pick { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; width: 100%; min-height: 72px; padding: 12px; align-items: center; border: 1px solid transparent; border-radius: 14px; background: transparent; text-align: left; transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
+.pick { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; width: 100%; min-height: 72px; padding: 12px; align-items: center; border: 1px solid transparent; border-radius: 14px; background: transparent; text-align: left; transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease); }
 .pick .pos { grid-row: span 2; font-size: 24px; font-weight: 500; color: var(--blue); text-align: center; }
 .pick[aria-pressed='true'] { background: #fff; border-color: rgb(26 79 214 / 0.4); }
 .track { display: grid; gap: 12px; }
@@ -294,9 +302,60 @@ a { color: var(--blue); }
 .enter > :nth-child(3) { animation-delay: 100ms; }
 .enter > :nth-child(n + 4) { animation-delay: 150ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-::view-transition-group(*) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* The backdrop never moves, so it stays out of the snapshots. */
+:root { view-transition-name: none; }
+.page { view-transition-name: page; }
+.top { view-transition-name: top; }
+.edge { view-transition-name: edge; }
+.edge.foot { view-transition-name: edge-foot; }
+.dock { view-transition-name: dock; }
+/* Only while the screen stays put. When it leaves, everything goes with it. */
+:root[data-move='still'] {
+  .travels { view-transition-name: var(--as); }
+  .live { view-transition-class: live; }
+  .panel { view-transition-class: panel; }
+}
+
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 380ms; animation-timing-function: var(--ease); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 240ms; animation-timing-function: linear; }
+/* The header never leaves, so it shows live instead of fading into itself. */
+::view-transition-old(top), ::view-transition-old(edge), ::view-transition-old(edge-foot) { display: none; }
+::view-transition-new(top), ::view-transition-new(edge), ::view-transition-new(edge-foot) { animation: none; }
+/* A moving snapshot loses what was behind it, so the glass is laid on again here. */
+::view-transition-group(top), ::view-transition-group(dock) { border-radius: 24px; backdrop-filter: blur(8px) saturate(1.7); }
+::view-transition-group(top) { border-radius: 18px; }
+/* Rows that swap places keep their live contents and only travel. */
+::view-transition-old(*.live), ::view-transition-old(*.panel) { display: none; }
+::view-transition-new(*.live) { animation: none; }
+::view-transition-new(*.panel) { animation: none; height: 100%; }
+
+/* Going to another screen: the old one leaves from where it was scrolled to, the new one follows from its own side. */
+:root { --side: 1; }
+:root[data-move='back'] { --side: -1; }
+:root:is([data-move='forward'], [data-move='back']) {
+  &::view-transition-group(page) { animation: none; }
+  &::view-transition-old(page) { animation: leave 120ms ease-in both; }
+  &::view-transition-new(page) { animation: arrive 380ms 70ms var(--ease) both; }
+}
+@keyframes leave {
+  from { translate: 0 var(--from-y); }
+  to { translate: calc(var(--side) * -24px) var(--from-y); opacity: 0; }
+}
+@keyframes arrive { from { translate: calc(var(--side) * 40px) 0; opacity: 0; } }
+
+/* Less motion still shows that something changed, by fading in place. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  @keyframes rise { from { opacity: 0; } }
+  @keyframes window { from { opacity: 0; } }
+  @keyframes hold { from { opacity: 0; } }
+  *, *::before, *::after {
+    animation-duration: 160ms !important;
+    animation-delay: 0s !important;
+    transition-property: color, background-color, border-color, opacity, fill, stroke !important;
+  }
+  .btn:active, .pick:active, .patient:active { transform: none; }
 }
 
 .wide-only { display: none; }

@@ -4,6 +4,7 @@ import { DECISION_NAME, MARK_NAME, MED_NAME, STARTING_MEDS } from '../meds'
 import { roomHash } from '../route'
 import { RX_DAYS, type CaseState, type Decision, type EventBody, type Mark, type MedId, type PrescribedMed } from '../types'
 import { Choice } from '../ui/Choice'
+import { Enter } from '../ui/Enter'
 import { Icon } from '../ui/Icon'
 import { moveSmoothly } from '../ui/motion'
 import { QrCode } from '../ui/QrCode'
@@ -40,11 +41,17 @@ export function Doctor({ token, state, send }: Props) {
 
   const change = (id: MedId, patch: Partial<PrescribedMed>) => setEdits(meds.map((m) => (m.id === id ? { ...m, ...patch } : m)))
 
+  // Only "fewer days" shows a slider, so only that choice moves the rows below it.
+  function choose(m: PrescribedMed, mark: Mark) {
+    if ((mark === 'fewer') === (m.mark === 'fewer')) change(m.id, { mark })
+    else void moveSmoothly(() => change(m.id, { mark }))
+  }
+
   function move(i: number, by: -1 | 1) {
     if (!meds[i + by]) return
     const next = [...meds]
     ;[next[i], next[i + by]] = [next[i + by], next[i]]
-    moveSmoothly(() => setEdits(next))
+    void moveSmoothly(() => setEdits(next))
   }
 
   async function save() {
@@ -55,11 +62,11 @@ export function Doctor({ token, state, send }: Props) {
 
   return (
     <>
-      <div className="head enter">
+      <Enter className="head">
         <h1>Lolo Ben’s prescription</h1>
         <p className="soft">Four sample medicines, one tablet a day for 30 days. Put the most important first.</p>
-      </div>
-      <div className="doctor enter">
+      </Enter>
+      <Enter className="doctor">
         <div className="stack wide">
           {gaps.length > 0 && (
             <section className="card stack" aria-labelledby="gaps">
@@ -71,17 +78,17 @@ export function Doctor({ token, state, send }: Props) {
               </ul>
             </section>
           )}
-          <section className="card stack wide" aria-label="Medicines in order">
+          <section className="card stack wide travels panel" style={{ '--as': 'medicines' }} aria-label="Medicines in order">
             <ol className="rows">
               {meds.map((m, i) => (
-                <li key={m.id} className="rank" style={{ viewTransitionName: `med-${m.id}` }}>
+                <li key={m.id} className="rank travels live" style={{ '--as': `med-${m.id}` }}>
                   <span className="pos num" aria-hidden="true">{i + 1}</span>
                   <h2>{MED_NAME[m.id]}</h2>
                   <div className="row" style={{ gap: 4 }}>
                     <button className="btn icon quiet" aria-disabled={i === 0} aria-label={`Move ${MED_NAME[m.id]} up`} onClick={() => move(i, -1)}><Icon name="up" /></button>
                     <button className="btn icon quiet" aria-disabled={i === meds.length - 1} aria-label={`Move ${MED_NAME[m.id]} down`} onClick={() => move(i, 1)}><Icon name="down" /></button>
                   </div>
-                  <Choice name={`mark-${m.id}`} legend={`How to buy ${MED_NAME[m.id]}`} value={m.mark} options={MARKS} onChange={(mark) => change(m.id, { mark })} />
+                  <Choice name={`mark-${m.id}`} legend={`How to buy ${MED_NAME[m.id]}`} value={m.mark} options={MARKS} onChange={(mark) => choose(m, mark)} />
                   {m.mark === 'fewer' && (
                     <div className="under">
                       <label className="row wrap">
@@ -95,14 +102,14 @@ export function Doctor({ token, state, send }: Props) {
                 </li>
               ))}
             </ol>
-            <div className="row wrap">
+            <div className="row wrap travels live" style={{ '--as': 'save' }}>
               <button className="btn main" onClick={save} disabled={busy || !unsaved}>{busy ? 'Sending' : state.meds ? 'Send changes to the phone' : 'Send to the phone'}</button>
               <p role="status" className={error ? 'bad' : 'soft'}>{error ? 'Not saved yet. Try again.' : unsaved ? 'Not sent yet' : 'On the patient’s phone'}</p>
             </div>
           </section>
         </div>
         <Side token={token} busy={busy} reset={async () => { if (await run({ type: 'reset', payload: {} })) setEdits(null) }} />
-      </div>
+      </Enter>
     </>
   )
 }

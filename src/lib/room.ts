@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EventBody, RoomEvent } from '../types'
+import { moveSmoothly } from '../ui/motion'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -58,7 +59,7 @@ export function useRoom(token: string): {
   const [loaded, setLoaded] = useState<Loaded>({ token, status: 'loading', events: NONE })
   const [liveToken, setLiveToken] = useState<string | null>(null)
   // One object per mounted effect run; its identity tells a response whether it is still wanted.
-  const session = useRef<{ token: string; started: number; applied: number } | null>(null)
+  const session = useRef<{ token: string; started: number; applied: number; count: number | null } | null>(null)
 
   // Derived, so a token change shows loading immediately instead of the previous room's data.
   const current: Loaded = loaded.token === token ? loaded : { token, status: 'loading', events: NONE }
@@ -72,7 +73,12 @@ export function useRoom(token: string): {
       const rows = await fetchEvents(token)
       if (session.current !== s || n < s.applied) return
       s.applied = n
-      setLoaded({ token, status: rows ? 'ready' : 'missing', events: rows ?? NONE })
+      const show = () => setLoaded({ token, status: rows ? 'ready' : 'missing', events: rows ?? NONE })
+      // Something new arrived while the screen was open.
+      const news = s.count !== null && rows !== null && rows.length !== s.count
+      s.count = rows?.length ?? null
+      if (news) await moveSmoothly(show)
+      else show()
     } catch {
       if (session.current !== s || n < s.applied) return
       setLoaded((d) => (d.token === token && d.status !== 'loading' ? d : { token, status: 'error', events: NONE }))
@@ -80,7 +86,7 @@ export function useRoom(token: string): {
   }, [token])
 
   useEffect(() => {
-    session.current = { token, started: 0, applied: 0 }
+    session.current = { token, started: 0, applied: 0, count: null }
     let stopped = false
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refresh()
@@ -121,7 +127,7 @@ export function useRoom(token: string): {
   const send = useCallback(
     async (body: EventBody, id: string = crypto.randomUUID()) => {
       await sendEvent(token, id, body)
-      void refresh() // never rejects
+      await refresh() // Never rejects. Callers clear their own state only once the new one shows.
     },
     [token, refresh],
   )

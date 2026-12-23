@@ -1,3 +1,5 @@
+import { Thumb } from './Thumb'
+
 interface Props<T extends string> {
   name: string
   legend: string
@@ -9,9 +11,9 @@ interface Props<T extends string> {
 /** Segmented radio group with a sliding glass thumb. */
 export function Choice<T extends string>({ name, legend, value, options, onChange }: Props<T>) {
   return (
-    <fieldset className="switch" style={{ '--n': options.length, '--i': options.findIndex((o) => o.value === value) }}>
+    <fieldset className="switch">
       <legend className="sr">{legend}</legend>
-      <span className="thumb" />
+      <Thumb n={options.length} i={options.findIndex((o) => o.value === value)} />
       {options.map((o) => (
         <label key={o.value} className={o.value === value ? 'on' : undefined}>
           <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
