@@ -1,6 +1,6 @@
 # LinawRx
 
-> **Status: working prototype.** The doctor, patient and clinic screens run end to end. The public demo link will be added here.
+> **Status: working prototype.** The doctor, patient and clinic screens run end to end. **Try it: [linawrx.vercel.app](https://linawrx.vercel.app)**
 
 LinawRx helps patients who can't afford a full prescription buy what matters most, and shows the clinic what they couldn't buy.
 
