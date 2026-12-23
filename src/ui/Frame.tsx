@@ -31,7 +31,7 @@ interface Props {
 export function Frame({ room, end, children }: Props) {
   const patient = room?.role === 'patient'
   return (
-    <div lang={patient ? 'fil' : 'en'}>
+    <div className="app" lang={patient ? 'fil' : 'en'}>
       <div className="ribs" />
       <div className="ribs edge" />
       <header className="top bar" ref={lens}>
