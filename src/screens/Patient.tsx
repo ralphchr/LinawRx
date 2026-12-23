@@ -1,19 +1,23 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { BodyView } from '../body/BodyView'
 import type { BodyPart } from '../body/scene'
 import { ACTION, HELPS, MARK, MED, T } from '../copy'
 import { suggest, type SuggestionLine } from '../lib/budget'
 import { coveredThrough, todayManila, totalTablets } from '../lib/coverage'
-import { loadDraft, newDraft, saveDraft, type Draft, type Report, type Step } from '../lib/draft'
+import { loadDraft, newDraft, saveDraft, type Draft, type Report } from '../lib/draft'
 import { formatPeso, parsePeso } from '../lib/money'
 import { RX_DAYS, type CaseState, type Centavos, type EventBody, type MedId, type PrescribedMed, type RoomEvent } from '../types'
+import { Enter } from '../ui/Enter'
 import { dayFil } from '../ui/format'
 import { Icon } from '../ui/Icon'
 import { lens } from '../ui/lens'
+import { moveSmoothly, type Move } from '../ui/motion'
 import { Strip } from '../ui/Strip'
 
 const PART: Record<MedId, BodyPart | null> = { diabetes: 'kidneys', bp: 'heart', cholesterol: 'vessels', vitamins: null }
 const MAX_TABLETS = 90
+
+type Go = (p: Partial<Draft>, move?: Move) => void
 
 interface Props {
   token: string
@@ -26,20 +30,28 @@ export function Patient({ token, state, events, send }: Props) {
   const [draft, setDraft] = useState<Draft>(() => loadDraft(token, state.resetId) ?? newDraft(state.resetId, state.reported ? 'status' : 'meds'))
   const [sending, setSending] = useState<'idle' | 'busy' | 'failed'>(draft.outbox ? 'failed' : 'idle')
   const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }))
+  const go: Go = (p, move = 'forward') => void moveSmoothly(() => patch(p), move)
   const top = useRef<HTMLDivElement>(null)
   const first = useRef(true)
+  const finished = useRef<string | null>(null)
 
   useEffect(() => saveDraft(token, draft), [token, draft])
 
   // A send can succeed even when its reply is lost. If the report is in the room, it arrived.
   const arrived = draft.outbox !== null && events.some((e) => e.id === draft.outbox!.id)
+  function finish(id: string) {
+    if (finished.current === id) return
+    finished.current = id
+    void moveSmoothly(() => {
+      setSending('idle')
+      setDraft((d) => newDraft(d.resetId, 'status'))
+    }, 'forward')
+  }
   useEffect(() => {
-    if (!arrived) return
-    setSending('idle')
-    setDraft((d) => newDraft(d.resetId, 'status'))
+    if (arrived) finish(draft.outbox!.id)
   }, [arrived])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (first.current) first.current = false
     else {
       scrollTo({ top: 0 })
@@ -49,16 +61,15 @@ export function Patient({ token, state, events, send }: Props) {
 
   if (!state.meds) {
     return (
-      <div className="head enter">
+      <Enter className="head">
         <h1>{T.waitingTitle}</h1>
         <p className="soft">{T.waiting}</p>
-      </div>
+      </Enter>
     )
   }
 
   const meds = state.meds
   const owned = Object.fromEntries(meds.map((m) => [m.id, totalTablets(state.purchases[m.id])])) as Record<MedId, number>
-  const go = (step: Step) => patch({ step })
   const prices = Object.fromEntries(meds.map((m) => [m.id, parsePeso(draft.prices[m.id] ?? '') ?? undefined])) as Partial<Record<MedId, Centavos>>
 
   function report(): Report {
@@ -75,27 +86,28 @@ export function Patient({ token, state, events, send }: Props) {
     setSending('busy')
     try {
       await send(outbox.body, outbox.id)
-      setSending('idle')
-      setDraft(newDraft(state.resetId, 'status'))
+      finish(outbox.id)
     } catch {
       setSending('failed')
     }
   }
 
-  const newTrip = () => setDraft(newDraft(state.resetId, 'budget'))
+  const newTrip = () => go(newDraft(state.resetId, 'budget'))
   const screen = {
-    meds: () => <Meds meds={meds} next={() => go('budget')} />,
-    budget: () => <Budget draft={draft} meds={meds.filter((m) => owned[m.id] < RX_DAYS)} prices={prices} patch={patch} back={() => go(state.reported ? 'status' : 'meds')} next={() => go('plan')} />,
-    plan: () => <Plan draft={draft} meds={meds} prices={prices} owned={owned} patch={patch} />,
-    bought: () => <Bought draft={draft} meds={meds} patch={patch} />,
-    review: () => <Review body={draft.outbox?.body ?? report()} meds={meds} sending={sending} locked={draft.outbox !== null} back={() => go('bought')} deliver={deliver} />,
+    meds: () => <Meds meds={meds} next={() => go({ step: 'budget' })} />,
+    budget: () => <Budget draft={draft} meds={meds.filter((m) => owned[m.id] < RX_DAYS)} prices={prices} patch={patch} back={() => go({ step: state.reported ? 'status' : 'meds' }, 'back')} next={() => go({ step: 'plan' })} />,
+    plan: () => <Plan draft={draft} meds={meds} prices={prices} owned={owned} go={go} />,
+    bought: () => <Bought draft={draft} meds={meds} patch={patch} go={go} />,
+    review: () => <Review body={draft.outbox?.body ?? report()} meds={meds} sending={sending} locked={draft.outbox !== null} back={() => go({ step: draft.urgent ? 'plan' : 'bought' }, 'back')} deliver={deliver} />,
     status: () => <Status state={state} meds={meds} events={events} newTrip={newTrip} />,
   }[draft.step]
 
   return (
-    <div ref={top} key={draft.step} className="stack wide enter">
-      {screen()}
-      <p className="note" style={{ fontSize: 16 }}>{T.safety}</p>
+    <div ref={top}>
+      <Enter key={draft.step} className="stack wide">
+        {screen()}
+        <p className="note" style={{ fontSize: 16 }}>{T.safety}</p>
+      </Enter>
     </div>
   )
 }
@@ -173,7 +185,8 @@ function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds
   const toggle = (id: MedId) => patch({ unavailable: draft.unavailable.includes(id) ? draft.unavailable.filter((x) => x !== id) : [...draft.unavailable, id] })
 
   return (
-    <form className="stack wide" onSubmit={submit} noValidate>
+    <>
+    <form id="budget-form" className="stack wide" onSubmit={submit} noValidate>
       <Title>{T.budgetTitle}</Title>
       <Money large id="budget" label={T.budget} value={draft.budget} onChange={(budget) => patch({ budget })} error={checked && badBudget ? T.badBudget : undefined} />
       <section className="card stack">
@@ -198,15 +211,16 @@ function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds
           })}
         </ul>
       </section>
-      <Dock back={back}><button className="btn main">{T.toPlan}</button></Dock>
     </form>
+    <Dock back={back}><button className="btn main" form="budget-form">{T.toPlan}</button></Dock>
+    </>
   )
 }
 
-function Plan({ draft, meds, prices, owned, patch }: { draft: Draft; meds: PrescribedMed[]; prices: Partial<Record<MedId, Centavos>>; owned: Record<MedId, number>; patch: (p: Partial<Draft>) => void }) {
+function Plan({ draft, meds, prices, owned, go }: { draft: Draft; meds: PrescribedMed[]; prices: Partial<Record<MedId, Centavos>>; owned: Record<MedId, number>; go: Go }) {
   const budget = parsePeso(draft.budget)
   const plan = budget === null ? null : suggest(meds, budget, prices, draft.unavailable, owned)
-  const back = () => patch({ step: 'budget' })
+  const back = () => go({ step: 'budget' }, 'back')
 
   if (!plan || plan.kind === 'incomplete') {
     return (
@@ -224,14 +238,14 @@ function Plan({ draft, meds, prices, owned, patch }: { draft: Draft; meds: Presc
         <p className="note" style={{ fontWeight: 500 }}>{T.pharmacist}</p>
         <div className="stack">
           <button className="btn" onClick={back}>{T.askGeneric}</button>
-          <button className="btn quiet" onClick={() => patch({ bought: {}, urgent: false, step: 'bought' })}>{T.recordAnyway}</button>
+          <button className="btn quiet" onClick={() => go({ bought: {}, urgent: false, step: 'bought' })}>{T.recordAnyway}</button>
         </div>
-        <Dock back={back}><button className="btn main" onClick={() => patch({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button></Dock>
+        <Dock back={back}><button className="btn main" onClick={() => go({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button></Dock>
       </>
     )
   }
 
-  const buy = () => patch({ bought: Object.fromEntries(plan.lines.map((l) => [l.id, String(l.tablets)])), urgent: false, step: 'bought' })
+  const buy = () => go({ bought: Object.fromEntries(plan.lines.map((l) => [l.id, String(l.tablets)])), urgent: false, step: 'bought' })
   return (
     <>
       <section className="hero">
@@ -242,7 +256,7 @@ function Plan({ draft, meds, prices, owned, patch }: { draft: Draft; meds: Presc
           {plan.lines.map((l) => <PlanLine key={l.id} line={l} owned={owned[l.id]} />)}
         </ul>
       </section>
-      <button className="btn" onClick={() => patch({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button>
+      <button className="btn" onClick={() => go({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button>
       <Dock back={back}><button className="btn main" onClick={buy}>{T.didBuy}</button></Dock>
     </>
   )
@@ -262,7 +276,7 @@ function PlanLine({ line, owned }: { line: SuggestionLine; owned: number }) {
   )
 }
 
-function Bought({ draft, meds, patch }: { draft: Draft; meds: PrescribedMed[]; patch: (p: Partial<Draft>) => void }) {
+function Bought({ draft, meds, patch, go }: { draft: Draft; meds: PrescribedMed[]; patch: (p: Partial<Draft>) => void; go: Go }) {
   const valid = (v: string) => /^\d{0,2}$/.test(v) && Number(v) <= MAX_TABLETS
   const set = (id: MedId, v: string) => patch({ bought: { ...draft.bought, [id]: v } })
   const allValid = meds.every((m) => valid(draft.bought[m.id] ?? ''))
@@ -290,7 +304,7 @@ function Bought({ draft, meds, patch }: { draft: Draft; meds: PrescribedMed[]; p
           })}
         </ul>
       </section>
-      <Dock back={() => patch({ step: 'plan' })}><button className="btn main" disabled={!allValid} onClick={() => patch({ step: 'review' })}>{T.toReview}</button></Dock>
+      <Dock back={() => go({ step: 'plan' }, 'back')}><button className="btn main" disabled={!allValid} onClick={() => go({ step: 'review' })}>{T.toReview}</button></Dock>
     </>
   )
 }

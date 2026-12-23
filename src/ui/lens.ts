@@ -32,6 +32,16 @@ function map(w: number, h: number, r: number) {
   return canvas.toDataURL()
 }
 
+// The bottom bar is rebuilt on every step at the same size, so its map is worth keeping.
+const drawn = new Map<string, string>()
+function cachedMap(w: number, h: number, r: number) {
+  const key = `${w} ${h} ${r}`
+  const url = drawn.get(key) ?? map(w, h, r)
+  if (drawn.size > 7) drawn.clear()
+  drawn.set(key, url)
+  return url
+}
+
 /**
  * Ref for a glass bar. Bends whatever passes behind its edge.
  * Only Chromium can run an SVG filter on a backdrop. Everywhere else the bar keeps its plain blur.
@@ -49,7 +59,7 @@ export function lens(el: HTMLElement | null) {
     const h = el.offsetHeight
     if (!w || !h) return
     const box = `x="0" y="0" width="${w}" height="${h}"`
-    svg.innerHTML = `<filter id="${id}" ${box} filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${map(w, h, Math.min(parseFloat(getComputedStyle(el).borderRadius), h / 2))}" ${box} preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="${PULL * 2}" xChannelSelector="R" yChannelSelector="G"/></filter>`
+    svg.innerHTML = `<filter id="${id}" ${box} filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${cachedMap(w, h, Math.min(parseFloat(getComputedStyle(el).borderRadius), h / 2))}" ${box} preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="${PULL * 2}" xChannelSelector="R" yChannelSelector="G"/></filter>`
     el.style.setProperty('--lens', `url(#${id})`)
   })
   observer.observe(el)

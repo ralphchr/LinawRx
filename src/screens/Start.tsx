@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createRoom, isConfigured } from '../lib/room'
 import { roomHash } from '../route'
+import { Enter } from '../ui/Enter'
 import { Strip } from '../ui/Strip'
 
 const EXAMPLE = [
@@ -23,7 +24,7 @@ export function Start() {
   }
 
   return (
-    <div className="start enter">
+    <Enter className="start">
       <div className="stack wide">
         <h1>₱500 in hand, a ₱900 prescription. What gets bought first?</h1>
         <p className="lead">LinawRx follows the doctor’s ranking, suggests what the budget can cover, and shows the clinic what the patient still needs.</p>
@@ -58,6 +59,6 @@ export function Start() {
           ))}
         </ul>
       </section>
-    </div>
+    </Enter>
   )
 }

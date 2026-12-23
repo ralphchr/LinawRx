@@ -8,20 +8,25 @@ interface Props {
   label: string
 }
 
+/** One path for a run of doses. Drawing 30 separate circles per strip makes screen changes stall on a slow phone. */
+const doses = (from: number, to: number, r: number) =>
+  Array.from({ length: Math.max(0, to - from) }, (_, k) => {
+    const i = from + k
+    return `M${6 + (i % 15) * 12 - r} ${6 + Math.floor(i / 15) * 12}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
+  }).join('')
+
 /** A 30-dose blister strip. Filled doses are days covered. */
 export function Strip({ days, min = 0, light, label }: Props) {
   return (
-    <svg className={light ? 'strip light' : 'strip'} viewBox="0 0 180 24" role="img" aria-label={label}>
-      {Array.from({ length: RX_DAYS }, (_, i) => (
-        <circle
-          key={i}
-          className={i < days ? 'in' : i < min ? 'min' : undefined}
-          style={i < days ? { animationDelay: `${i * 14}ms` } : undefined}
-          cx={6 + (i % 15) * 12}
-          cy={6 + Math.floor(i / 15) * 12}
-          r={4.4}
-        />
-      ))}
-    </svg>
+    <div className={light ? 'strip light' : 'strip'} role="img" aria-label={label}>
+      <svg viewBox="0 0 180 24">
+        <path d={doses(min, RX_DAYS, 4.4)} />
+        <path className="min" d={doses(0, min, 4.4)} />
+      </svg>
+      {/* A window slides over the filled doses, so they appear from the left in one cheap movement. */}
+      <div className="fill">
+        <svg viewBox="0 0 180 24"><path d={doses(0, Math.min(days, RX_DAYS), 4.8)} /></svg>
+      </div>
+    </div>
   )
 }

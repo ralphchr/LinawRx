@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { moveSmoothly } from './ui/motion'
 
 export type Role = 'doctor' | 'patient' | 'clinic'
 export type Route = { page: 'start' } | { page: 'room'; token: string; role: Role }
@@ -11,9 +12,13 @@ export function parseRoute(hash: string): Route {
 
 export const roomHash = (token: string, role: Role) => `#/r/${token}/${role}`
 
+// Screens sit side by side in the order of the role switch, so each one arrives from its own side.
+const place = (url: string) => ['doctor', 'patient', 'clinic'].findIndex((role) => url.endsWith(role))
+
 const subscribe = (cb: () => void) => {
-  addEventListener('hashchange', cb)
-  return () => removeEventListener('hashchange', cb)
+  const onChange = (e: HashChangeEvent) => void moveSmoothly(cb, place(e.newURL) < place(e.oldURL) ? 'back' : 'forward')
+  addEventListener('hashchange', onChange)
+  return () => removeEventListener('hashchange', onChange)
 }
 
 export const useRoute = () => parseRoute(useSyncExternalStore(subscribe, () => location.hash))

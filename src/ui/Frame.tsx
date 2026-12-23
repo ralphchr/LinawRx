@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { roomHash, type Role } from '../route'
 import { lens } from './lens'
+import { Thumb } from './Thumb'
 
 const ROLES: { role: Role; label: string }[] = [
   { role: 'doctor', label: 'Doctor' },
@@ -9,10 +10,9 @@ const ROLES: { role: Role; label: string }[] = [
 ]
 
 function RoleSwitch({ token, role, className }: { token: string; role: Role; className: string }) {
-  const i = ROLES.findIndex((r) => r.role === role)
   return (
-    <nav className={`switch ${className}`} style={{ '--n': 3, '--i': i }} aria-label="Demo screens">
-      <span className="thumb" />
+    <nav className={`switch ${className}`} aria-label="Demo screens">
+      <Thumb n={ROLES.length} i={ROLES.findIndex((r) => r.role === role)} />
       {ROLES.map((r) => (
         <a key={r.role} href={roomHash(token, r.role)} className={r.role === role ? 'on' : undefined} aria-current={r.role === role ? 'page' : undefined}>
           {r.label}

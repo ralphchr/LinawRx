@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import { T } from '../copy'
 import { deriveCase } from '../lib/caseState'
 import { useRoom } from '../lib/room'
@@ -13,7 +13,7 @@ export function Room({ token, role }: { token: string; role: Role }) {
   const { status, events, live, refresh, send } = useRoom(token)
   const state = useMemo(() => deriveCase(events), [events])
   const fil = role === 'patient'
-  useEffect(() => {
+  useLayoutEffect(() => {
     scrollTo(0, 0)
   }, [role])
 

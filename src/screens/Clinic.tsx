@@ -4,8 +4,10 @@ import { coveredThrough, todayManila, totalTablets } from '../lib/coverage'
 import { DECISION_NAME, MARK_NAME, MED_NAME } from '../meds'
 import { samplePatients } from '../samples'
 import { RX_DAYS, type CaseState, type ClinicAction, type EventBody } from '../types'
+import { Enter } from '../ui/Enter'
 import { dayEn } from '../ui/format'
 import { Icon, type IconName } from '../ui/Icon'
+import { moveSmoothly, reducedMotion } from '../ui/motion'
 import { Strip } from '../ui/Strip'
 
 const GROUP: Record<ClinicGroup, { label: string; icon: IconName }> = {
@@ -51,21 +53,28 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
   }
 
   function select(row: ClinicRow) {
-    setOpenKey(row.patient.key)
-    setError(false)
-    // On a phone the details sit below the list.
-    if (matchMedia('(max-width: 959px)').matches) requestAnimationFrame(() => details.current?.scrollIntoView({ block: 'start' }))
+    const show = () => {
+      setOpenKey(row.patient.key)
+      setError(false)
+    }
+    // On a phone the details sit below the list, so travel there instead of swapping in place.
+    if (matchMedia('(max-width: 959px)').matches) {
+      show()
+      requestAnimationFrame(() => {
+        details.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+      })
+    } else void moveSmoothly(show)
     if (row.patient.key === 'ben' && state.reported && !state.seen) void run({ type: 'clinic_seen', payload: {} })
   }
 
   const waiting = rows.filter((r) => r.group !== 'quiet').length
   return (
     <>
-      <div className="head enter">
+      <Enter className="head">
         <h1>{waiting} patients need a follow-up</h1>
         <p className="soft">Requests for help first, then the medicines that run out soonest</p>
-      </div>
-      <div className="clinic enter">
+      </Enter>
+      <Enter className="clinic">
         <ul className="card stack" style={{ gap: 4, padding: 8 }}>
           {rows.map((row) => (
             <li key={row.patient.key} style={{ viewTransitionName: `p-${row.patient.key}` }}>
@@ -84,7 +93,7 @@ export function Clinic({ state, send }: { state: CaseState; send: (body: EventBo
             <p className="soft">Choose a patient to see what they bought and what’s missing</p>
           )}
         </section>
-      </div>
+      </Enter>
     </>
   )
 }
