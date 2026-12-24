@@ -1,6 +1,6 @@
 # LinawRx
 
-> **Status: working prototype.** The doctor, patient and clinic screens run end to end. **Try it: [linawrx.vercel.app](https://linawrx.vercel.app)**
+> **Status: working prototype.** A clinic can add its own patients and medicines, or try the demo with an invented patient. **Try it: [linawrx.vercel.app](https://linawrx.vercel.app)**
 
 LinawRx helps patients who can't afford a full prescription buy what matters most, and shows the clinic what they couldn't buy.
 
@@ -15,6 +15,13 @@ An entry for the [E-Konsulta Christmas Hackathon 2026](https://hackathon.ekonsul
 5. **The doctor** can approve a cheaper option, and the patient's phone updates.
 
 LinawRx never changes the doctor's order and never chooses a medicine by itself.
+
+The patient's screens are in Tagalog, with a button for English.
+
+## Two ways to open it
+
+- **Set up your clinic** creates an empty clinic with a private staff link. The doctor adds each patient's medicines (name, tablets a day, number of days) and gets a link or QR code for that patient. The patient doesn't need an account.
+- **Try the demo** opens the example below, with all three screens in one place.
 
 ## Example
 
@@ -31,8 +38,11 @@ Total: ₱492. The clinic sees that the cholesterol medicine will run out early.
 
 ## Safety and privacy
 
-- **Sample only, not clinically reviewed.** Don't use it for real medical decisions.
-- Every patient, price and prescription is invented.
+- **A prototype, not clinically reviewed.** Before a clinic uses it with real patients, it needs a clinical review and a check against the Philippine Data Privacy Act.
+- Everything in the demo is invented.
+- A patient's link can read that patient's prescription and send a report. It can't change the prescription or see anyone else.
+- The clinic link can read and change every prescription of that clinic, so only staff should have it.
+- Patients are listed by nickname or initials, and the clinic can delete a patient for good.
 - The budget and prices stay on the patient's phone.
 - Nothing is sent to the clinic until the patient taps Send.
 - LinawRx does not diagnose, set doses or promise a reply from the clinic.
@@ -42,7 +52,7 @@ Total: ₱492. The clinic sees that the cholesterol medicine will run out early.
 You need Node.js 22 or newer and a free [Supabase](https://supabase.com) project.
 
 1. Install the packages: `npm install`
-2. In the Supabase SQL editor, run [`supabase/migrations/20261223140000_rooms.sql`](supabase/migrations/20261223140000_rooms.sql). Use a new project: the script removes public access to every function in the `public` schema except its own three.
+2. In the Supabase SQL editor, run the two files in [`supabase/migrations`](supabase/migrations) in order. Use a new project: they remove public access to every function in the `public` schema except their own.
 3. Copy `.env.example` to `.env.local` and fill in the project URL and **publishable** key. Never use the secret key.
 4. Start the app: `npm run dev`
 
@@ -51,15 +61,16 @@ You need Node.js 22 or newer and a free [Supabase](https://supabase.com) project
 ## How it's built
 
 - **App:** React, TypeScript and Vite. Three.js loads only when the patient opens the 3D view.
-- **Database:** Supabase. The browser can't read or write the tables. It can only call three functions, and only for a room whose link it has.
+- **Database:** Supabase. The browser can't read or write the tables. It can only call a few functions, and only for a clinic or patient whose link it has.
 - **Privacy:** the database rejects any report with extra fields, so a budget or price can't be stored even by mistake.
 
 ## Known limits
 
-- One room link opens all three screens. The roles are for the demo and are not a security boundary.
-- Creating demo rooms is not rate limited.
-- Only four sample medicines, each one tablet a day for 30 days.
-- The Tagalog text hasn't been reviewed by a health professional.
+- There are no staff accounts. Anyone with the clinic link is staff, and a lost or leaked link can't be replaced yet.
+- In the demo, one link opens all three screens.
+- Creating clinics and demos is not rate limited.
+- Tablets and capsules only: 1 to 4 a day, for up to 30 days, up to 12 medicines per patient.
+- The Tagalog and English text hasn't been reviewed by a health professional.
 
 ## Documents
 
