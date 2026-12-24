@@ -9,6 +9,8 @@ const PATHS = {
   clock: 'M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
   ring: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
   copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
+  plus: 'M5 12h14M12 5v14',
+  edit: 'M12 20h9M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
 } as const
 
 export type IconName = keyof typeof PATHS

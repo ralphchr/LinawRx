@@ -146,6 +146,11 @@ a { color: var(--blue); }
 .row.wrap { flex-wrap: wrap; }
 .between { justify-content: space-between; }
 .head { display: grid; gap: 8px; margin-bottom: 24px; }
+.head.split { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+.back { justify-self: start; margin-left: -16px; }
+.staff { margin-top: 24px; }
+/* Anything a person typed. */
+.name { overflow-wrap: anywhere; }
 .sample { padding: 0 16px 24px; text-align: center; font-size: 14px; color: var(--ink-2); }
 /* Room to scroll past the bottom bar. */
 .phone + .sample { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
@@ -175,8 +180,10 @@ a { color: var(--blue); }
 .btn.main { background: var(--blue); border-color: transparent; color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28); }
 .btn.quiet { background: transparent; border-color: transparent; color: var(--blue); }
 .btn.icon { width: 44px; padding: 0; }
+.btn.danger { color: var(--alert); }
 .btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-deep); }
 .phone .btn { min-height: 56px; font-size: 18px; border-radius: 16px; }
+.btn.small { padding-inline: 12px; font-size: 14px; }
 .phone .btn.small { min-height: 48px; font-size: 16px; }
 .phone .btn.icon { width: 48px; }
 .even > .btn { flex: 1 1 auto; padding-inline: 12px; }
@@ -244,6 +251,10 @@ a { color: var(--blue); }
 .phone .money input { min-height: 54px; }
 .money.large input, .phone .money.large input { min-height: 72px; font-size: 36px; font-weight: 500; }
 .money.large > span { font-size: 28px; }
+.text { width: 100%; min-height: 52px; padding: 8px 16px; border: 1px solid rgb(13 28 61 / 0.45); border-radius: 12px; background: #fff; font-size: 18px; }
+.medform { padding: 20px 0; border-block: 1px solid var(--hair); }
+.rows > li > .medform { padding: 0; border: 0; }
+.medform .switch { display: grid; max-width: 520px; }
 .bad { color: var(--alert); font-weight: 500; }
 .note { padding: 16px; border-radius: 16px; background: linear-gradient(160deg, #e6effe, #d3e2fc); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75); }
 .note.alert { background: #fdeceb; color: #7d1a14; }
@@ -286,6 +297,7 @@ a { color: var(--blue); }
 .patient { display: grid; gap: 4px 12px; grid-template-columns: 1fr auto; width: 100%; padding: 16px; border: 1px solid transparent; border-radius: var(--r-in); background: transparent; text-align: left; transition: background-color 150ms var(--ease), transform 150ms var(--ease); }
 .pick:active, .patient:active { transform: scale(0.985); transition-duration: 60ms; }
 .patient[aria-current='true'] { background: #fff; border-color: rgb(26 79 214 / 0.35); }
+.patient .name { font-weight: 500; }
 .patient .what { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
 .tag { font-size: 14px; font-weight: 500; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .tag.urgent { color: var(--alert); }
@@ -379,6 +391,11 @@ a { color: var(--blue); }
   .btn:active, .pick:active, .patient:active { transform: none; }
 }
 
+/* The dot already says connected, so its word can go when the bar is narrow. */
+@media (max-width: 479px) {
+  .top.tight { gap: 8px; }
+  .tight .link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (max-width: 759px) {
   .card { padding: 16px; }
   .page { padding-top: 24px; }
@@ -398,6 +415,8 @@ a { color: var(--blue); }
   .rank { grid-template-columns: 32px minmax(0, 1fr) 396px auto; }
   .rank .switch { grid-column: 3; grid-row: 1; }
   .rank .under { grid-column: 2 / -1; }
+  /* Room for the edit button. */
+  .rank.edits { grid-template-columns: 32px minmax(0, 1fr) 356px auto; }
 }
 @media (min-width: 960px) {
   .card { padding: 24px; }
