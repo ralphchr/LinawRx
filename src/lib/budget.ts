@@ -1,5 +1,5 @@
 import type { Centavos, MedId, PrescribedMed } from '../types'
-import { RX_DAYS } from '../types'
+import { tabletsNeeded } from './coverage'
 
 export type LineNote = 'full' | 'partial' | 'below_min' | 'not_this_time' | 'unavailable' | 'covered'
 export interface SuggestionLine {
@@ -21,7 +21,7 @@ export function suggest(
   unavailable: MedId[],
   owned: Partial<Record<MedId, number>> = {},
 ): Suggestion {
-  const need = (id: MedId) => Math.max(0, RX_DAYS - (owned[id] ?? 0))
+  const need = (m: PrescribedMed) => tabletsNeeded(m, owned[m.id])
   const priceOf = (id: MedId) => prices[id] ?? 0
   const hasPrice = (id: MedId) => {
     const p = prices[id]
@@ -33,14 +33,14 @@ export function suggest(
     id: m.id,
     tablets: 0,
     cost: 0,
-    note: need(m.id) === 0 ? 'covered' : unavailable.includes(m.id) ? 'unavailable' : 'not_this_time',
+    note: need(m) === 0 ? 'covered' : unavailable.includes(m.id) ? 'unavailable' : 'not_this_time',
   }))
 
   const missing = meds.filter((m, i) => lines[i].note === 'not_this_time' && !hasPrice(m.id)).map((m) => m.id)
   if (missing.length > 0) return { kind: 'incomplete', missing }
 
   const fullNeeded = meds.reduce(
-    (sum, m, i) => (m.mark === 'full' && lines[i].note === 'not_this_time' ? sum + need(m.id) * priceOf(m.id) : sum),
+    (sum, m, i) => (m.mark === 'full' && lines[i].note === 'not_this_time' ? sum + need(m) * priceOf(m.id) : sum),
     0,
   )
   if (budget < fullNeeded) return { kind: 'short', needed: fullNeeded, missingAmount: fullNeeded - budget }
@@ -55,16 +55,20 @@ export function suggest(
   }
 
   meds.forEach((m, i) => {
-    if (m.mark === 'full' && lines[i].note === 'not_this_time') fill(i, need(m.id), 'full')
+    if (m.mark === 'full' && lines[i].note === 'not_this_time') fill(i, need(m), 'full')
   })
 
   meds.forEach((m, i) => {
     if (m.mark !== 'fewer' || lines[i].note !== 'not_this_time') return
-    const tablets = Math.min(need(m.id), Math.floor(left / priceOf(m.id)))
-    if (tablets === 0 || (owned[m.id] ?? 0) + tablets < m.minDays) {
+    const perDay = m.perDay ?? 1
+    const have = owned[m.id] ?? 0
+    let tablets = Math.min(need(m), Math.floor(left / priceOf(m.id)))
+    // A part-day is wasted money, so a partial buy ends on a whole day.
+    if (tablets < need(m)) tablets = Math.max(0, Math.floor((have + tablets) / perDay) * perDay - have)
+    if (tablets === 0 || Math.floor((have + tablets) / perDay) < m.minDays) {
       fill(i, 0, 'below_min')
       covered = false
-    } else if (tablets === need(m.id)) {
+    } else if (tablets === need(m)) {
       fill(i, tablets, 'full')
     } else {
       fill(i, tablets, 'partial')
@@ -74,8 +78,8 @@ export function suggest(
 
   meds.forEach((m, i) => {
     if (m.mark !== 'wait' || lines[i].note !== 'not_this_time') return
-    if (covered && need(m.id) * priceOf(m.id) <= left) {
-      fill(i, need(m.id), 'full')
+    if (covered && need(m) * priceOf(m.id) <= left) {
+      fill(i, need(m), 'full')
     } else {
       covered = false
     }

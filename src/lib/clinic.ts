@@ -1,6 +1,5 @@
-import type { CaseState, Day, MedId } from '../types'
-import { RX_DAYS } from '../types'
-import { coveredThrough, daysBetween, totalTablets } from './coverage'
+import type { CaseState, Day, MedId, PrescribedMed } from '../types'
+import { coveredThrough, daysBetween, tabletsNeeded, totalTablets } from './coverage'
 
 export type ClinicGroup = 'urgent' | 'not_started' | 'running_out' | 'not_confirmed' | 'quiet'
 export interface ClinicPatient {
@@ -22,20 +21,20 @@ export function classify(
   today: Day,
 ): { group: ClinicGroup; medIds: MedId[]; runsOut: Day | null } {
   // 'wait' medicines and 'gap_ok' decisions never count as gaps.
-  const open = (state.meds ?? [])
-    .filter((m) => m.mark !== 'wait' && state.decisions[m.id] !== 'gap_ok')
-    .map((m) => m.id)
+  const open = (state.meds ?? []).filter((m) => m.mark !== 'wait' && state.decisions[m.id] !== 'gap_ok')
   const tablets = (id: MedId) => totalTablets(state.purchases[id])
-  const none = open.filter((id) => tablets(id) === 0)
-  const some = open.filter((id) => tablets(id) > 0 && tablets(id) < RX_DAYS)
-  const ends = some
-    .map((id) => coveredThrough(state.purchases[id]))
+  const short = (m: PrescribedMed) => tabletsNeeded(m, tablets(m.id)) > 0
+  const none = open.filter((m) => tablets(m.id) === 0).map((m) => m.id)
+  const someMeds = open.filter((m) => tablets(m.id) > 0 && short(m))
+  const some = someMeds.map((m) => m.id)
+  const ends = someMeds
+    .map((m) => coveredThrough(state.purchases[m.id], m.perDay ?? 1))
     .filter((d): d is Day => d !== null)
     .sort()
   const runsOut = ends[0] ?? null
 
   if (state.urgent) {
-    return { group: 'urgent', medIds: open.filter((id) => tablets(id) < RX_DAYS), runsOut }
+    return { group: 'urgent', medIds: open.filter(short).map((m) => m.id), runsOut }
   }
   if (state.reported && none.length > 0) return { group: 'not_started', medIds: none, runsOut }
   if (state.reported && some.length > 0) return { group: 'running_out', medIds: some, runsOut }

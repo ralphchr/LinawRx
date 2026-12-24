@@ -4,6 +4,7 @@ export function emptyCase(resetId: string | null = null): CaseState {
   return {
     resetId,
     meds: null,
+    patient: null,
     prescribedOn: null,
     purchases: { diabetes: [], bp: [], cholesterol: [], vitamins: [] },
     unavailable: [],
@@ -32,11 +33,12 @@ export function deriveCase(events: RoomEvent[]): CaseState {
       case 'prescription_saved':
         state.meds = e.payload.meds.map((m) => ({ ...m }))
         state.prescribedOn = e.payload.date
+        state.patient = e.payload.patient ?? null
         break
       case 'report_sent': {
         const bought = e.payload.bought.filter((b) => b.tablets > 0)
         for (const b of bought) {
-          state.purchases[b.id] = [...state.purchases[b.id], { date: e.payload.date, tablets: b.tablets }]
+          state.purchases[b.id] = [...(state.purchases[b.id] ?? []), { date: e.payload.date, tablets: b.tablets }]
         }
         state.reported = true
         state.unavailable = e.payload.unavailable.filter((id) => !bought.some((b) => b.id === id))
