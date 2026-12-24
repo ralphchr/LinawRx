@@ -1,21 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { BodyView } from '../body/BodyView'
-import type { BodyPart } from '../body/scene'
-import { ACTION, HELPS, MARK, MED, T } from '../copy'
+import { useCopy } from '../copy'
 import { suggest, type SuggestionLine } from '../lib/budget'
-import { coveredThrough, todayManila, totalTablets } from '../lib/coverage'
+import { coveredThrough, daysCovered, tabletsNeeded, todayManila, totalTablets } from '../lib/coverage'
 import { loadDraft, newDraft, saveDraft, type Draft, type Report } from '../lib/draft'
 import { formatPeso, parsePeso } from '../lib/money'
-import { RX_DAYS, type CaseState, type Centavos, type EventBody, type MedId, type PrescribedMed, type RoomEvent } from '../types'
+import { lengthOf, nameOf, partOf } from '../meds'
+import type { CaseState, Centavos, EventBody, MedId, PrescribedMed, RoomEvent } from '../types'
 import { Enter } from '../ui/Enter'
-import { dayFil } from '../ui/format'
 import { Icon } from '../ui/Icon'
 import { lens } from '../ui/lens'
 import { goTo, type Side } from '../ui/motion'
 import { Strip } from '../ui/Strip'
 
-const PART: Record<MedId, BodyPart | null> = { diabetes: 'kidneys', bp: 'heart', cholesterol: 'vessels', vitamins: null }
-const MAX_TABLETS = 90
+const MAX_TABLETS = 120
 
 type Go = (p: Partial<Draft>, side?: Side) => void
 
@@ -27,6 +25,7 @@ interface Props {
 }
 
 export function Patient({ token, state, events, send }: Props) {
+  const T = useCopy()
   const [draft, setDraft] = useState<Draft>(() => loadDraft(token, state.resetId) ?? newDraft(state.resetId, state.reported ? 'status' : 'meds'))
   const [sending, setSending] = useState<'idle' | 'busy' | 'failed'>(draft.outbox ? 'failed' : 'idle')
   const patch = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }))
@@ -94,8 +93,8 @@ export function Patient({ token, state, events, send }: Props) {
 
   const newTrip = () => go(newDraft(state.resetId, 'budget'))
   const screen = {
-    meds: () => <Meds meds={meds} next={() => go({ step: 'budget' })} />,
-    budget: () => <Budget draft={draft} meds={meds.filter((m) => owned[m.id] < RX_DAYS)} prices={prices} patch={patch} back={() => go({ step: state.reported ? 'status' : 'meds' }, 'back')} next={() => go({ step: 'plan' })} />,
+    meds: () => <Meds meds={meds} patient={state.patient} next={() => go({ step: 'budget' })} />,
+    budget: () => <Budget draft={draft} meds={meds.filter((m) => tabletsNeeded(m, owned[m.id]) > 0)} prices={prices} patch={patch} back={() => go({ step: state.reported ? 'status' : 'meds' }, 'back')} next={() => go({ step: 'plan' })} />,
     plan: () => <Plan draft={draft} meds={meds} prices={prices} owned={owned} go={go} />,
     bought: () => <Bought draft={draft} meds={meds} patch={patch} go={go} />,
     review: () => <Review body={draft.outbox?.body ?? report()} meds={meds} sending={sending} locked={draft.outbox !== null} back={() => go({ step: draft.urgent ? 'plan' : 'bought' }, 'back')} deliver={deliver} />,
@@ -115,11 +114,12 @@ export function Patient({ token, state, events, send }: Props) {
 const Title = ({ children, lead }: { children: ReactNode; lead?: string }) => (
   <div className="stack" style={{ gap: 8 }}>
     <h1 tabIndex={-1} style={{ outline: 0 }}>{children}</h1>
-    {lead && <p className="soft">{lead}</p>}
+    {lead && <p className="soft name">{lead}</p>}
   </div>
 )
 
 function Dock({ back, children }: { back?: () => void; children: ReactNode }) {
+  const T = useCopy()
   return (
     <>
       <div className="ribs edge foot" />
@@ -131,20 +131,23 @@ function Dock({ back, children }: { back?: () => void; children: ReactNode }) {
   )
 }
 
-function Meds({ meds, next }: { meds: PrescribedMed[]; next: () => void }) {
+function Meds({ meds, patient, next }: { meds: PrescribedMed[]; patient: string | null; next: () => void }) {
+  const T = useCopy()
   const [picked, setPicked] = useState<MedId>(meds[0].id)
+  // The doctor may have just removed the picked one.
+  const part = partOf(meds.find((m) => m.id === picked) ?? meds[0])
   return (
     <>
-      <Title lead={T.medsLead}>{T.medsTitle}</Title>
+      <Title lead={patient ? T.medsFor(patient) : T.medsLead}>{T.medsTitle}</Title>
       <section className="card stack">
-        <BodyView part={PART[picked]} label={`${T.bodyLabel}. ${HELPS[picked]}`} helps={HELPS[picked]} />
+        <BodyView part={part === 'none' ? null : part} label={`${T.bodyLabel}. ${T.helps[part]}`} helps={T.helps[part]} />
         <ol className="stack" style={{ gap: 4 }}>
           {meds.map((m, i) => (
             <li key={m.id}>
               <button className="pick" aria-pressed={picked === m.id} onClick={() => setPicked(m.id)}>
                 <span className="pos num">{i + 1}</span>
-                <span style={{ fontWeight: 500 }}>{MED[m.id]}</span>
-                <span className="soft" style={{ fontSize: 16 }}>{MARK[m.mark]}</span>
+                <span className="name" style={{ fontWeight: 500 }}>{nameOf(m, T.med)}</span>
+                <span className="soft" style={{ fontSize: 16 }}>{T.mark[m.mark]}{m.perDay && <><br />{T.dose(m.perDay, lengthOf(m))}</>}</span>
               </button>
             </li>
           ))}
@@ -158,7 +161,7 @@ function Meds({ meds, next }: { meds: PrescribedMed[]; next: () => void }) {
 function Money({ id, label, value, onChange, large, disabled, error, children }: { id: string; label: ReactNode; value: string; onChange: (v: string) => void; large?: boolean; disabled?: boolean; error?: string; children?: ReactNode }) {
   return (
     <div className="field">
-      <label htmlFor={id} className={large ? 'sr' : undefined} style={{ fontWeight: 500 }}>{label}</label>
+      <label htmlFor={id} className={large ? 'sr' : 'name'} style={{ fontWeight: 500 }}>{label}</label>
       <div className="row" style={{ gap: 8 }}>
         <div className={large ? 'money large' : 'money'}>
           <span aria-hidden="true">₱</span>
@@ -172,6 +175,7 @@ function Money({ id, label, value, onChange, large, disabled, error, children }:
 }
 
 function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds: PrescribedMed[]; prices: Partial<Record<MedId, Centavos>>; patch: (p: Partial<Draft>) => void; back: () => void; next: () => void }) {
+  const T = useCopy()
   const [checked, setChecked] = useState(false)
   const badBudget = parsePeso(draft.budget) === null
   const badPrice = (id: MedId) => !draft.unavailable.includes(id) && !prices[id]
@@ -201,8 +205,8 @@ function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds
             const out = draft.unavailable.includes(m.id)
             return (
               <li key={m.id}>
-                <Money id={`price-${m.id}`} label={<>{MED[m.id]}<span className="sr">, {T.perTablet}</span></>} value={out ? '' : draft.prices[m.id] ?? ''} disabled={out} onChange={(v) => patch({ prices: { ...draft.prices, [m.id]: v } })} error={checked && badPrice(m.id) ? T.badPrice : undefined}>
-                  <button type="button" className={out ? 'btn on' : 'btn'} aria-pressed={out} onClick={() => toggle(m.id)} aria-label={`${T.unavailable}: ${MED[m.id]}`}>
+                <Money id={`price-${m.id}`} label={<>{nameOf(m, T.med)}<span className="sr">, {T.perTablet}</span></>} value={out ? '' : draft.prices[m.id] ?? ''} disabled={out} onChange={(v) => patch({ prices: { ...draft.prices, [m.id]: v } })} error={checked && badPrice(m.id) ? T.badPrice : undefined}>
+                  <button type="button" className={out ? 'btn on' : 'btn'} aria-pressed={out} onClick={() => toggle(m.id)} aria-label={`${T.unavailable}: ${nameOf(m, T.med)}`}>
                     {out && <Icon name="check" />}{T.unavailable}
                   </button>
                 </Money>
@@ -218,6 +222,7 @@ function Budget({ draft, meds, prices, patch, back, next }: { draft: Draft; meds
 }
 
 function Plan({ draft, meds, prices, owned, go }: { draft: Draft; meds: PrescribedMed[]; prices: Partial<Record<MedId, Centavos>>; owned: Record<MedId, number>; go: Go }) {
+  const T = useCopy()
   const budget = parsePeso(draft.budget)
   const plan = budget === null ? null : suggest(meds, budget, prices, draft.unavailable, owned)
   const back = () => go({ step: 'budget' }, 'back')
@@ -253,7 +258,7 @@ function Plan({ draft, meds, prices, owned, go }: { draft: Draft; meds: Prescrib
         <p className="big num" style={{ margin: '8px 0' }}>{formatPeso(plan.total)}</p>
         <p className="dim num">{T.left(formatPeso(plan.left))}</p>
         <ul style={{ marginTop: 8 }}>
-          {plan.lines.map((l) => <PlanLine key={l.id} line={l} owned={owned[l.id]} />)}
+          {plan.lines.map((l, i) => <PlanLine key={l.id} line={l} med={meds[i]} owned={owned[l.id]} />)}
         </ul>
       </section>
       <button className="btn" onClick={() => go({ bought: {}, urgent: true, step: 'review' })}>{T.messageClinic}</button>
@@ -262,22 +267,24 @@ function Plan({ draft, meds, prices, owned, go }: { draft: Draft; meds: Prescrib
   )
 }
 
-function PlanLine({ line, owned }: { line: SuggestionLine; owned: number }) {
-  const days = Math.min(RX_DAYS, owned + line.tablets)
+function PlanLine({ line, med, owned }: { line: SuggestionLine; med: PrescribedMed; owned: number }) {
+  const T = useCopy()
+  const days = daysCovered(med, [{ date: todayManila(), tablets: owned + line.tablets }])
   return (
     <li className="stack" style={{ gap: 8 }}>
       <div className="row between" style={{ alignItems: 'baseline' }}>
-        <h2 style={{ fontSize: 18 }}>{MED[line.id]}</h2>
+        <h2 className="name" style={{ fontSize: 18 }}>{nameOf(med, T.med)}</h2>
         {line.tablets > 0 && <span className="num" style={{ whiteSpace: 'nowrap' }}>{formatPeso(line.cost)}</span>}
       </div>
-      {days > 0 && <Strip light days={days} label={T.daysCovered(days)} />}
+      {days > 0 && <Strip light days={days} of={lengthOf(med)} label={T.daysCovered(days, lengthOf(med))} />}
       <p className="dim num" style={{ fontSize: 16 }}>{line.tablets > 0 ? `${T.tablets(line.tablets)}, ${T.note[line.note].toLowerCase()}` : T.note[line.note]}</p>
     </li>
   )
 }
 
 function Bought({ draft, meds, patch, go }: { draft: Draft; meds: PrescribedMed[]; patch: (p: Partial<Draft>) => void; go: Go }) {
-  const valid = (v: string) => /^\d{0,2}$/.test(v) && Number(v) <= MAX_TABLETS
+  const T = useCopy()
+  const valid = (v: string) => /^\d{0,3}$/.test(v) && Number(v) <= MAX_TABLETS
   const set = (id: MedId, v: string) => patch({ bought: { ...draft.bought, [id]: v } })
   const allValid = meds.every((m) => valid(draft.bought[m.id] ?? ''))
   return (
@@ -291,12 +298,12 @@ function Bought({ draft, meds, patch, go }: { draft: Draft; meds: PrescribedMed[
             return (
               <li key={m.id} className="stack" style={{ gap: 8 }}>
                 <div className="row" style={{ gap: 8 }}>
-                  <label htmlFor={`n-${m.id}`} style={{ flex: 1, fontWeight: 500, lineHeight: 1.3 }}>{MED[m.id]}</label>
-                  <button className="btn icon" style={{ fontSize: 24 }} onClick={() => step(-1)} aria-label={`${T.less}: ${MED[m.id]}`}>−</button>
+                  <label htmlFor={`n-${m.id}`} className="name" style={{ flex: 1, fontWeight: 500, lineHeight: 1.3 }}>{nameOf(m, T.med)}</label>
+                  <button className="btn icon" style={{ fontSize: 24 }} onClick={() => step(-1)} aria-label={`${T.less}: ${nameOf(m, T.med)}`}>−</button>
                   <div className="money" style={{ flex: '0 0 72px', paddingLeft: 0 }}>
                     <input id={`n-${m.id}`} inputMode="numeric" autoComplete="off" placeholder="0" value={v} onChange={(e) => set(m.id, e.target.value.trim())} aria-invalid={!valid(v)} style={{ textAlign: 'center', paddingInline: 0 }} />
                   </div>
-                  <button className="btn icon" style={{ fontSize: 24 }} onClick={() => step(1)} aria-label={`${T.more}: ${MED[m.id]}`}>+</button>
+                  <button className="btn icon" style={{ fontSize: 24 }} onClick={() => step(1)} aria-label={`${T.more}: ${nameOf(m, T.med)}`}>+</button>
                 </div>
                 {!valid(v) && <p className="bad" style={{ fontSize: 16 }}>{T.badTablets}</p>}
               </li>
@@ -310,6 +317,7 @@ function Bought({ draft, meds, patch, go }: { draft: Draft; meds: PrescribedMed[
 }
 
 function Review({ body, meds, sending, locked, back, deliver }: { body: Report; meds: PrescribedMed[]; sending: 'idle' | 'busy' | 'failed'; locked: boolean; back: () => void; deliver: () => void }) {
+  const T = useCopy()
   const { bought, unavailable, date, urgent } = body.payload
   const lines = meds.filter((m) => bought.some((b) => b.id === m.id) || unavailable.includes(m.id))
   return (
@@ -317,15 +325,15 @@ function Review({ body, meds, sending, locked, back, deliver }: { body: Report; 
       <Title>{T.reviewTitle}</Title>
       <section className="card stack">
         {urgent && <p className="note alert" style={{ fontWeight: 500 }}>{T.urgent}</p>}
-        <p className="soft">{bought.length ? T.boughtOn(dayFil(date)) : T.nothing}</p>
+        <p className="soft">{bought.length ? T.boughtOn(T.day(date)) : T.nothing}</p>
         {lines.length > 0 && (
           <ul className="rows">
             {lines.map((m) => {
               const b = bought.find((x) => x.id === m.id)
               return (
                 <li key={m.id} className="row between">
-                  <span style={{ fontWeight: 500 }}>{MED[m.id]}</span>
-                  <span className="num soft" style={{ textAlign: 'right' }}>{b ? T.tablets(b.tablets) : T.note.unavailable}</span>
+                  <span className="name" style={{ fontWeight: 500 }}>{nameOf(m, T.med)}</span>
+                  <span className="num soft" style={{ whiteSpace: 'nowrap' }}>{b ? T.tablets(b.tablets) : T.note.unavailable}</span>
                 </li>
               )
             })}
@@ -342,28 +350,29 @@ function Review({ body, meds, sending, locked, back, deliver }: { body: Report; 
 }
 
 function Status({ state, meds, events, newTrip }: { state: CaseState; meds: PrescribedMed[]; events: RoomEvent[]; newTrip: () => void }) {
-  const short = (id: MedId) => totalTablets(state.purchases[id]) < RX_DAYS
-  const cheaper = meds.filter((m) => state.decisions[m.id] === 'cheaper_ok' && short(m.id))
+  const T = useCopy()
+  const short = (m: PrescribedMed) => tabletsNeeded(m, totalTablets(state.purchases[m.id])) > 0
+  const cheaper = meds.filter((m) => state.decisions[m.id] === 'cheaper_ok' && short(m))
   const steps = [
     { label: state.reported ? T.sent : T.notYetSent, done: state.reported },
     { label: state.seen ? T.seen : T.notSeen, done: state.seen },
-    ...(state.lastAction ? [{ label: ACTION[state.lastAction], done: true }] : []),
+    ...(state.lastAction ? [{ label: T.action[state.lastAction], done: true }] : []),
   ]
   return (
     <>
       <Title>{T.statusTitle}</Title>
-      {cheaper.map((m) => <p key={`${m.id}-${events.length}`} className="note" role="status" style={{ fontWeight: 500 }}>{T.cheaper(MED[m.id])}</p>)}
+      {cheaper.map((m) => <p key={`${m.id}-${events.length}`} className="note name" role="status" style={{ fontWeight: 500 }}>{T.cheaper(m.name ?? nameOf(m, T.med).toLowerCase())}</p>)}
       <section className="card">
         <ul className="rows">
           {meds.map((m) => {
-            const days = Math.min(RX_DAYS, totalTablets(state.purchases[m.id]))
-            const through = coveredThrough(state.purchases[m.id])
+            const [days, all] = [daysCovered(m, state.purchases[m.id]), lengthOf(m)]
+            const through = coveredThrough(state.purchases[m.id], m.perDay)
             return (
               <li key={m.id} className="stack" style={{ gap: 8 }}>
-                <h2 style={{ fontSize: 18 }}>{MED[m.id]}</h2>
-                <Strip days={days} label={T.daysCovered(days)} />
-                <p className="soft" style={{ fontSize: 16 }}>{through ? T.through(dayFil(through)) : state.unavailable.includes(m.id) ? T.note.unavailable : T.noTablets}</p>
-                {state.decisions[m.id] === 'gap_ok' && short(m.id) && <p style={{ fontSize: 16, color: 'var(--good)', fontWeight: 500 }}>{T.gapOk}</p>}
+                <h2 className="name" style={{ fontSize: 18 }}>{nameOf(m, T.med)}</h2>
+                <Strip days={days} of={all} label={T.daysCovered(days, all)} />
+                <p className="soft" style={{ fontSize: 16 }}>{through ? T.through(T.day(through)) : state.unavailable.includes(m.id) ? T.note.unavailable : T.noTablets}</p>
+                {state.decisions[m.id] === 'gap_ok' && short(m) && <p style={{ fontSize: 16, color: 'var(--good)', fontWeight: 500 }}>{T.gapOk}</p>}
               </li>
             )
           })}

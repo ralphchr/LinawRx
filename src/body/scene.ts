@@ -18,8 +18,8 @@ import type { Material, Object3D } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import type { BodyPart } from '../types'
 
-export type BodyPart = 'heart' | 'kidneys' | 'vessels'
 export interface BodyScene {
   highlight(part: BodyPart | null): void
   dispose(): void

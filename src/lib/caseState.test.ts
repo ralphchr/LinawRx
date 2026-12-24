@@ -165,6 +165,6 @@ test('deriveCase does not mutate its input or share arrays with it', () => {
   expect(events).toEqual(before)
   expect(s.meds).not.toBe(meds)
   s.meds![0].mark = 'wait'
-  s.purchases.bp.push({ date: '2027-01-01', tablets: 1 })
+  s.purchases.bp!.push({ date: '2027-01-01', tablets: 1 })
   expect(events).toEqual(before)
 })

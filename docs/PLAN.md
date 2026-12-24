@@ -23,7 +23,7 @@ Agreed on December 22, 2026. The prototype follows this plan. One rule was added
 ### Doctor (English)
 - Opens with four sample medicines, each one tablet a day for 30 days.
 - The doctor can change the order, the marks and the minimum days.
-- No adding medicines and no free text, so real patient data can't be typed in.
+- No adding medicines and no free text, so real patient data can't be typed in. **Changed on December 24:** this now applies to the demo only. A clinic can add its own patients and medicines.
 - Every medicine starts as *Buy in full*. The doctor changes only the exceptions.
 - The doctor can approve a cheaper option or mark a gap "OK for now".
 
