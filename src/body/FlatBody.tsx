@@ -1,4 +1,4 @@
-import type { BodyPart } from './scene'
+import type { BodyPart } from '../types'
 
 /** Original drawing. Shown first, and whenever 3D can't load. */
 export function FlatBody({ part, label }: { part: BodyPart | null; label: string }) {

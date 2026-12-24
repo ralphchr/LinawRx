@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { T } from '../copy'
+import { useCopy } from '../copy'
+import type { BodyPart } from '../types'
 import { moveSmoothly } from '../ui/motion'
 import { FlatBody } from './FlatBody'
-import type { BodyPart, BodyScene } from './scene'
+import type { BodyScene } from './scene'
 
 /** A small figure beside what the medicine helps. Opening 3D gives it the full width. */
 export function BodyView({ part, label, helps }: { part: BodyPart | null; label: string; helps: string }) {
+  const T = useCopy()
   const [mode, setMode] = useState<'flat' | 'loading' | '3d' | 'failed'>('flat')
   const box = useRef<HTMLDivElement>(null)
   const scene = useRef<BodyScene | null>(null)
