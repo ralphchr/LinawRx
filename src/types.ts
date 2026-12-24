@@ -1,4 +1,7 @@
-export type MedId = 'diabetes' | 'bp' | 'cholesterol' | 'vitamins'
+/** A sample medicine's fixed id, or a short random one for a medicine the doctor typed in. */
+export type MedId = string
+export type SampleMedId = 'diabetes' | 'bp' | 'cholesterol' | 'vitamins'
+export type BodyPart = 'heart' | 'kidneys' | 'vessels'
 export type Mark = 'full' | 'fewer' | 'wait'
 
 /** Integer centavos. ₱3.50 is 350. */
@@ -11,6 +14,11 @@ export interface PrescribedMed {
   id: MedId
   mark: Mark
   minDays: number
+  /** The rest is missing on the sample medicines, which are one tablet a day for 30 days. */
+  name?: string
+  part?: BodyPart | 'none'
+  perDay?: number
+  days?: number
 }
 
 export interface Purchase {
@@ -22,7 +30,7 @@ export type ClinicAction = 'contacted' | 'assistance' | 'to_doctor'
 export type Decision = 'cheaper_ok' | 'gap_ok'
 
 export type EventBody =
-  | { type: 'prescription_saved'; payload: { meds: PrescribedMed[]; date: Day } }
+  | { type: 'prescription_saved'; payload: { meds: PrescribedMed[]; date: Day; patient?: string } }
   | {
       type: 'report_sent'
       payload: {
@@ -43,8 +51,10 @@ export interface CaseState {
   /** Id of the last reset event, or null. Phone drafts from another resetId are stale. */
   resetId: string | null
   meds: PrescribedMed[] | null
+  /** Nickname or initials. Missing on the demo. */
+  patient: string | null
   prescribedOn: Day | null
-  purchases: Record<MedId, Purchase[]>
+  purchases: Partial<Record<MedId, Purchase[]>>
   /** From the latest report, minus anything bought since. */
   unavailable: MedId[]
   reported: boolean
@@ -55,6 +65,6 @@ export interface CaseState {
   decisions: Partial<Record<MedId, Decision>>
 }
 
-/** Prescription length. Every sample medicine is one tablet a day. */
+/** The longest prescription, and the length of every sample one. */
 export const RX_DAYS = 30
-export const MED_IDS: readonly MedId[] = ['diabetes', 'bp', 'cholesterol', 'vitamins']
+export const MED_IDS: readonly SampleMedId[] = ['diabetes', 'bp', 'cholesterol', 'vitamins']
