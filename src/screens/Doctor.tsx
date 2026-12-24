@@ -98,7 +98,7 @@ export function Doctor({ token, state, send, clinic }: Props) {
   return (
     <>
       <Enter className="head">
-        {clinic && <a className="btn quiet back" href={clinic.list}><Icon name="back" />All patients</a>}
+        {clinic && <a className="btn quiet uplink" href={clinic.list}><Icon name="back" />All patients</a>}
         <h1 className="name">{who ? `${who}’s prescription` : 'New patient'}</h1>
         <p className="soft">{clinic ? 'Put the most important medicine first. The patient’s phone follows this order.' : 'Four sample medicines, one tablet a day for 30 days. Put the most important first.'}</p>
       </Enter>
@@ -212,7 +212,7 @@ function Days({ label, value, max, onChange }: { label: string; value: number; m
   return (
     <label className="row wrap">
       <span>{label}</span>
-      <input type="range" min={1} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ flex: '1 1 160px', maxWidth: 280, accentColor: 'var(--blue)' }} />
+      <input type="range" min={1} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ flex: '1 1 120px', maxWidth: 280, accentColor: 'var(--blue)' }} />
       <output className="num" style={{ minWidth: 64 }}>{plural(value, 'day')}</output>
     </label>
   )

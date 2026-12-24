@@ -137,7 +137,8 @@ a { color: var(--blue); }
 .brand svg { width: 24px; height: 24px; display: block; }
 .top .switch a { padding: 4px 16px; }
 .top .end { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; }
-.page { width: min(1200px, 100% - 32px); margin: 0 auto; padding: 32px 0 48px; }
+/* Above the footer, so nothing down there can cover the bottom bar on a short screen. */
+.page { position: relative; z-index: 1; width: min(1200px, 100% - 32px); margin: 0 auto; padding: 32px 0 48px; }
 .page.phone { width: min(480px, 100% - 32px); padding: 24px 0; font-size: 18px; }
 .phone h1 { font-size: 28px; }
 .stack { display: grid; gap: 16px; }
@@ -147,7 +148,7 @@ a { color: var(--blue); }
 .between { justify-content: space-between; }
 .head { display: grid; gap: 8px; margin-bottom: 24px; }
 .head.split { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
-.back { justify-self: start; margin-left: -16px; }
+.uplink { justify-self: start; margin-left: -16px; }
 .staff { margin-top: 24px; }
 /* Anything a person typed. */
 .name { overflow-wrap: anywhere; }
@@ -184,6 +185,7 @@ a { color: var(--blue); }
 .btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-deep); }
 .phone .btn { min-height: 56px; font-size: 18px; border-radius: 16px; }
 .btn.small { padding-inline: 12px; font-size: 14px; }
+.top .btn { min-height: 44px; border-radius: 10px; }
 .phone .btn.small { min-height: 48px; font-size: 16px; }
 .phone .btn.icon { width: 48px; }
 .even > .btn { flex: 1 1 auto; padding-inline: 12px; }

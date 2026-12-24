@@ -114,7 +114,7 @@ export function Patient({ token, state, events, send }: Props) {
 const Title = ({ children, lead }: { children: ReactNode; lead?: string }) => (
   <div className="stack" style={{ gap: 8 }}>
     <h1 tabIndex={-1} style={{ outline: 0 }}>{children}</h1>
-    {lead && <p className="soft">{lead}</p>}
+    {lead && <p className="soft name">{lead}</p>}
   </div>
 )
 
@@ -161,7 +161,7 @@ function Meds({ meds, patient, next }: { meds: PrescribedMed[]; patient: string 
 function Money({ id, label, value, onChange, large, disabled, error, children }: { id: string; label: ReactNode; value: string; onChange: (v: string) => void; large?: boolean; disabled?: boolean; error?: string; children?: ReactNode }) {
   return (
     <div className="field">
-      <label htmlFor={id} className={large ? 'sr' : undefined} style={{ fontWeight: 500 }}>{label}</label>
+      <label htmlFor={id} className={large ? 'sr' : 'name'} style={{ fontWeight: 500 }}>{label}</label>
       <div className="row" style={{ gap: 8 }}>
         <div className={large ? 'money large' : 'money'}>
           <span aria-hidden="true">₱</span>
@@ -333,7 +333,7 @@ function Review({ body, meds, sending, locked, back, deliver }: { body: Report; 
               return (
                 <li key={m.id} className="row between">
                   <span className="name" style={{ fontWeight: 500 }}>{nameOf(m, T.med)}</span>
-                  <span className="num soft" style={{ textAlign: 'right' }}>{b ? T.tablets(b.tablets) : T.note.unavailable}</span>
+                  <span className="num soft" style={{ whiteSpace: 'nowrap' }}>{b ? T.tablets(b.tablets) : T.note.unavailable}</span>
                 </li>
               )
             })}
@@ -361,7 +361,7 @@ function Status({ state, meds, events, newTrip }: { state: CaseState; meds: Pres
   return (
     <>
       <Title>{T.statusTitle}</Title>
-      {cheaper.map((m) => <p key={`${m.id}-${events.length}`} className="note" role="status" style={{ fontWeight: 500 }}>{T.cheaper(m.name ?? nameOf(m, T.med).toLowerCase())}</p>)}
+      {cheaper.map((m) => <p key={`${m.id}-${events.length}`} className="note name" role="status" style={{ fontWeight: 500 }}>{T.cheaper(m.name ?? nameOf(m, T.med).toLowerCase())}</p>)}
       <section className="card">
         <ul className="rows">
           {meds.map((m) => {
